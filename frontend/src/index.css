@@ -1,0 +1,439 @@
+@import "tailwindcss";
+* {
+
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes heartPop {
+  0% {
+    transform: scale(0.5);
+    opacity: 0.4;
+  }
+  50% {
+    transform: scale(1.3);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+.heart-animation {
+  animation: heartPop 1.5s ease-out forwards;
+ 
+}
+
+/* Urdu language support for Kids Mode */
+.urdu-font {
+  font-family: "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", "Nafees Nastaleeq", "Mehr Nastaliq", serif;
+  line-height: 2.2;
+}
+
+/* ---- Kids Mode celebration animations (CSS only, no dependency) ---- */
+@keyframes kidsPop {
+  0% {
+    transform: scale(0.85);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.kids-pop {
+  animation: kidsPop 0.45s ease-out both;
+}
+
+@keyframes kidsStarPop {
+  0% {
+    transform: scale(0.4) rotate(-12deg);
+    opacity: 0;
+  }
+  55% {
+    transform: scale(1.25) rotate(6deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) rotate(0);
+    opacity: 1;
+  }
+}
+
+.kids-star-pop {
+  animation: kidsStarPop 0.6s ease-out both;
+}
+
+@keyframes kidsFloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.kids-float {
+  animation: kidsFloat 3s ease-in-out infinite;
+}
+
+/* Respect users who prefer less motion (accessibility) */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ===================== Kids Spatial UI (Kids Mode only) =====================
+   Adult Mode / Admin / Auth never render these `.ks-*` classes, so the
+   spatial layer stays kids-scoped. Tokens are defined once here; shared Kids
+   components compose them through class strings in spatialTheme.js.
+   Panel translucency + backdrop blur only apply inside @supports, so browsers
+   without backdrop-filter fall back to a near-opaque readable fill. */
+
+:root {
+  --ks-rgb: 255, 255, 255;
+  --ks-alpha: 0.6;
+  --ks-alpha-strong: 0.86;
+  --ks-elev-1: inset 0 1px 0 0 rgba(255, 255, 255, 0.6), 0 8px 26px rgba(76, 29, 149, 0.1);
+  --ks-elev-2: inset 0 1px 0 0 rgba(255, 255, 255, 0.7), 0 6px 14px rgba(76, 29, 149, 0.09), 0 18px 38px rgba(76, 29, 149, 0.13);
+  --ks-elev-3: inset 0 1px 0 0 rgba(255, 255, 255, 0.8), 0 8px 18px rgba(15, 23, 42, 0.1), 0 24px 50px rgba(15, 23, 42, 0.16);
+}
+
+/* No position here: unlayered `position: relative` would beat the `fixed`
+   utility on floating elements like the FlockChat bubble/panel. */
+.ks-glass {
+  background: rgba(var(--ks-rgb), 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+}
+
+.ks-glass-strong {
+  background: rgba(var(--ks-rgb), 0.97);
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .ks-glass {
+    background: rgba(var(--ks-rgb), var(--ks-alpha));
+    -webkit-backdrop-filter: blur(24px) saturate(150%);
+    backdrop-filter: blur(24px) saturate(150%);
+  }
+
+  .ks-glass-strong {
+    background: rgba(var(--ks-rgb), var(--ks-alpha-strong));
+    -webkit-backdrop-filter: blur(26px) saturate(160%);
+    backdrop-filter: blur(26px) saturate(160%);
+  }
+}
+
+/* Three elevation levels (soft, multi-layer, specular top edge) */
+.ks-panel {
+  box-shadow: var(--ks-elev-1);
+}
+
+.ks-raised {
+  box-shadow: var(--ks-elev-2);
+}
+
+.ks-floating {
+  box-shadow: var(--ks-elev-3);
+}
+
+.ks-focusable:focus-visible {
+  outline: none;
+  box-shadow: var(--ks-elev-2), 0 0 0 4px rgba(196, 181, 253, 0.95);
+}
+
+.ks-hover-lift {
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.ks-hover-lift:hover {
+  transform: translateY(-4px);
+}
+
+.ks-hover-lift:active {
+  transform: translateY(-1px) scale(0.985);
+}
+
+.ks-btn {
+  box-shadow: var(--ks-elev-2);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.ks-btn:hover:not(:disabled) {
+  box-shadow: var(--ks-elev-3);
+  transform: translateY(-2px);
+}
+
+.ks-btn:active:not(:disabled) {
+  transform: translateY(0) scale(0.98);
+}
+
+/* Raised glass answer pills (own fill: no nested backdrop-filter inside panels) */
+.ks-option {
+  background: rgba(255, 255, 255, 0.85);
+  border: 2px solid rgba(255, 255, 255, 0.95);
+  box-shadow: var(--ks-elev-1);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.ks-option:hover:not(:disabled) {
+  border-color: rgba(196, 181, 253, 0.95);
+  box-shadow: var(--ks-elev-2);
+  transform: translateY(-2px);
+}
+
+.ks-option-selected,
+.ks-option-selected:hover:not(:disabled) {
+  background: rgba(243, 232, 255, 0.96);
+  border-color: #a855f7;
+  color: #6b21a8;
+  box-shadow: var(--ks-elev-2), 0 0 0 3px rgba(168, 85, 247, 0.32);
+  transform: translateY(-2px);
+}
+
+/* Semantic tones (True/False pills) */
+.ks-tone-ok {
+  border-color: rgba(52, 211, 153, 0.75);
+  color: #047857;
+}
+
+.ks-tone-no {
+  border-color: rgba(248, 113, 113, 0.75);
+  color: #b91c1c;
+}
+
+.ks-tone-ok.ks-option-selected,
+.ks-tone-ok.ks-option-selected:hover:not(:disabled) {
+  background: rgba(209, 250, 229, 0.96);
+  border-color: #34d399;
+  color: #047857;
+}
+
+.ks-tone-no.ks-option-selected,
+.ks-tone-no.ks-option-selected:hover:not(:disabled) {
+  background: rgba(254, 226, 226, 0.96);
+  border-color: #f87171;
+  color: #b91c1c;
+}
+
+/* Matched Memory Match card (green fill + shrink, no .ks-option-selected lift) */
+.ks-card-matched {
+  background: rgba(209, 250, 229, 0.96);
+  border: 2px solid rgba(52, 211, 153, 0.6);
+  box-shadow: var(--ks-elev-1);
+  transform: scale(0.95);
+}
+
+/* Highlighted "you" leaderboard row (keeps its pink ring, unlike ring utilities) */
+.ks-row-highlight {
+  background-image: linear-gradient(to right, #fef9c3, #fce7f3);
+  box-shadow: var(--ks-elev-2), 0 0 0 2px rgba(249, 168, 212, 0.9);
+}
+
+/* Top-3 leaderboard glow (gold / silver / bronze) */
+.ks-rank-1 {
+  box-shadow: var(--ks-elev-1), 0 0 0 2px rgba(250, 204, 21, 0.75), 0 10px 26px rgba(250, 204, 21, 0.35);
+}
+
+.ks-rank-2 {
+  box-shadow: var(--ks-elev-1), 0 0 0 2px rgba(203, 213, 225, 0.95), 0 10px 26px rgba(148, 163, 184, 0.3);
+}
+
+.ks-rank-3 {
+  box-shadow: var(--ks-elev-1), 0 0 0 2px rgba(217, 119, 6, 0.6), 0 10px 26px rgba(217, 119, 6, 0.3);
+}
+
+/* Glowing progress bar */
+.ks-progress-track {
+  background: rgba(255, 255, 255, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow: inset 0 1px 3px rgba(15, 23, 42, 0.1);
+}
+
+.ks-progress-fill {
+  background: linear-gradient(90deg, #a855f7 0%, #ec4899 100%);
+  box-shadow: 0 0 12px rgba(236, 72, 153, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  transition: width 0.4s ease;
+}
+
+/* Glass input */
+.ks-input {
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow: inset 0 1px 3px rgba(15, 23, 42, 0.08);
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.ks-input:focus {
+  outline: none;
+  border-color: #c4b5fd;
+  box-shadow: inset 0 1px 3px rgba(15, 23, 42, 0.08), 0 0 0 4px rgba(196, 181, 253, 0.7);
+}
+
+/* Accent ring for the floating FlockChat bubble (ring utilities lose to .ks-glass) */
+.ks-bubble {
+  border: 2px solid rgba(196, 181, 253, 0.85);
+}
+
+/* Drifting colour orbs — radial gradients (no filter) so only transform animates */
+.ks-orbs {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.ks-orb {
+  position: absolute;
+  border-radius: 50%;
+  opacity: 0.6;
+  will-change: transform;
+}
+
+.ks-orb-a {
+  width: 48vmax;
+  height: 48vmax;
+  top: -16vmax;
+  left: -14vmax;
+  background: radial-gradient(circle at 38% 38%, rgba(168, 85, 247, 0.7), rgba(236, 72, 153, 0.42) 46%, rgba(236, 72, 153, 0) 72%);
+  animation: ksDriftA 30s ease-in-out infinite;
+}
+
+.ks-orb-b {
+  width: 42vmax;
+  height: 42vmax;
+  top: 30vmax;
+  right: -16vmax;
+  background: radial-gradient(circle at 60% 40%, rgba(56, 189, 248, 0.65), rgba(59, 130, 246, 0.38) 48%, rgba(59, 130, 246, 0) 74%);
+  animation: ksDriftB 36s ease-in-out infinite;
+}
+
+.ks-orb-c {
+  width: 38vmax;
+  height: 38vmax;
+  bottom: -14vmax;
+  left: 18vmax;
+  background: radial-gradient(circle at 50% 50%, rgba(251, 191, 36, 0.6), rgba(249, 115, 22, 0.34) 48%, rgba(249, 115, 22, 0) 74%);
+  animation: ksDriftC 42s ease-in-out infinite;
+}
+
+@keyframes ksDriftA {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(7vmax, 5vmax, 0) scale(1.1); }
+}
+
+@keyframes ksDriftB {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(-6vmax, -5vmax, 0) scale(1.08); }
+}
+
+@keyframes ksDriftC {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(5vmax, -6vmax, 0) scale(1.12); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ks-orb {
+    animation: none !important;
+  }
+
+  .ks-hover-lift,
+  .ks-btn,
+  .ks-option {
+    transition: none !important;
+  }
+
+  .ks-hover-lift:hover,
+  .ks-hover-lift:active,
+  .ks-btn:hover:not(:disabled),
+  .ks-btn:active:not(:disabled),
+  .ks-option:hover:not(:disabled),
+  .ks-option-selected,
+  .ks-option-selected:hover:not(:disabled) {
+    transform: none !important;
+  }
+}
+
+/* ===================== Admin Portal (shared Spatial UI) =====================
+   Admin opts into the exact same `.ks-*` tokens above. The only extra rules
+   are data-heavy helpers: tables/logs scroll inside their glass panel and
+   keep a solid, readable sticky header. No new colours or tokens. */
+
+.ks-table-shell {
+  overflow: auto;
+  max-height: min(72vh, 760px);
+  border-radius: 1rem;
+}
+
+.ks-table {
+  width: 100%;
+  min-width: 760px;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.875rem;
+}
+
+.ks-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #f5f3ff;
+  color: #4c1d95;
+  text-align: left;
+  font-weight: 700;
+  white-space: nowrap;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid rgba(124, 58, 237, 0.18);
+}
+
+.ks-table tbody td {
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.07);
+  color: #334155;
+  vertical-align: middle;
+}
+
+.ks-table tbody tr:hover td {
+  background: rgba(245, 243, 255, 0.92);
+}
+
+.ks-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* Sidebar / mobile-drawer nav item */
+.ks-nav-item {
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.ks-nav-item:hover {
+  background: rgba(255, 255, 255, 0.7);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ks-nav-item {
+    transition: none !important;
+  }
+
+  .ks-nav-item:hover {
+    transform: none !important;
+  }
+}
