@@ -25,10 +25,15 @@ const quizQuestionSchema=new mongoose.Schema({
     starsAwarded:{
         type:Number,
         default:1
+    },
+    isActive:{
+        type:Boolean,
+        default:true
     }
 },{timestamps:true})
 
 quizQuestionSchema.index({ category: 1 })
+quizQuestionSchema.index({ category: 1, isActive: 1 })
 quizQuestionSchema.index({ difficulty: 1 })
 
 const QuizQuestion=mongoose.model("QuizQuestion",quizQuestionSchema)

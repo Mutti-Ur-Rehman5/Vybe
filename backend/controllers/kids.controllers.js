@@ -2,6 +2,7 @@ import crypto from "crypto"
 import KidStory from "../models/kidStory.model.js"
 import QuizQuestion from "../models/quizQuestion.model.js"
 import QuizResult from "../models/quizResult.model.js"
+import QuizSeenQuestion from "../models/quizSeenQuestion.model.js"
 import KidsProfile from "../models/kidsProfile.model.js"
 import RewardProfile from "../models/rewardProfile.model.js"
 import ChatMessage from "../models/chatMessage.model.js"
@@ -146,17 +147,82 @@ export const markStoryRead=async (req,res)=>{
 }
 
 const QUIZ_SESSION_TTL_MS=60*60*1000
+const QUIZ_QUESTIONS_PER_SESSION=10
+
+const shuffle=items=>{
+    const arr=[...items]
+    for(let i=arr.length-1;i>0;i--){
+        const j=Math.floor(Math.random()*(i+1))
+        const tmp=arr[i]
+        arr[i]=arr[j]
+        arr[j]=tmp
+    }
+    return arr
+}
+
+// Pick questions unseen by this child in this category. A new cycle starts only
+// when fewer than 10 unseen questions remain, so the whole active bank is used
+// before any question is shown again.
+const pickQuizQuestionIds=async (childId,category,activeIds)=>{
+    let tracker=await QuizSeenQuestion.findOne({childId,category})
+    if(!tracker){
+        try{
+            tracker=await QuizSeenQuestion.create({childId,category,questionIds:[],cycle:0})
+        }catch(error){
+            if(error?.code===11000){
+                tracker=await QuizSeenQuestion.findOne({childId,category})
+            }else{
+                throw error
+            }
+        }
+    }
+
+    const activeSet=new Set(activeIds)
+    const seenIds=(tracker?.questionIds||[]).map(id=>String(id)).filter(id=>activeSet.has(id))
+    const seenSet=new Set(seenIds)
+    const unseenIds=activeIds.filter(id=>!seenSet.has(id))
+
+    let pickedIds
+    let nextSeenIds
+    let nextCycle=tracker?.cycle||0
+
+    if(activeIds.length<=QUIZ_QUESTIONS_PER_SESSION){
+        // Small bank: serve every active question once, no duplicates.
+        pickedIds=shuffle(activeIds)
+        nextSeenIds=pickedIds
+    }else if(unseenIds.length>=QUIZ_QUESTIONS_PER_SESSION){
+        pickedIds=shuffle(unseenIds).slice(0,QUIZ_QUESTIONS_PER_SESSION)
+        nextSeenIds=[...seenIds,...pickedIds]
+    }else{
+        // Fewer than 10 unseen remain: finish them and start a fresh cycle.
+        const remainingUnseen=shuffle(unseenIds)
+        const fillPool=activeIds.filter(id=>!remainingUnseen.includes(id))
+        const fills=shuffle(fillPool).slice(0,QUIZ_QUESTIONS_PER_SESSION-remainingUnseen.length)
+        pickedIds=[...remainingUnseen,...fills]
+        nextSeenIds=pickedIds
+        nextCycle+=1
+    }
+
+    await QuizSeenQuestion.updateOne(
+        {childId,category},
+        {$set:{questionIds:nextSeenIds,cycle:nextCycle}},
+        {upsert:true}
+    )
+
+    return pickedIds
+}
 
 export const getQuizQuestions=async (req,res)=>{
     try {
         const {category}=req.params
-        const questions=await QuizQuestion.aggregate([
-            {$match:{category}},
-            {$sample:{size:10}}
-        ])
-        if(questions.length===0){
+        const activeQuestions=await QuizQuestion.find({category,isActive:{$ne:false}}).lean()
+        if(activeQuestions.length===0){
             return res.status(200).json({sessionId:null,category,questions:[]})
         }
+
+        const byId=new Map(activeQuestions.map(q=>[String(q._id),q]))
+        const pickedIds=await pickQuizQuestionIds(req.userId,category,activeQuestions.map(q=>String(q._id)))
+        const questions=pickedIds.map(id=>byId.get(id)).filter(Boolean)
 
         const sessionId=crypto.randomUUID()
         await QuizResult.create({

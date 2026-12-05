@@ -257,7 +257,7 @@ function QuizTab({loading,setLoading}){
             {QUIZ_CATEGORIES.map(c=><option key={c} value={c}>{c}</option>)}
           </select>
         </div>
-        <button onClick={()=>setForm({question:"",options:["","","",""],correctAnswer:0,category:"generalKnowledge",difficulty:"easy",starsAwarded:1})} className={primaryBtn}>+ New Question</button>
+        <button onClick={()=>setForm({question:"",options:["","","",""],correctAnswer:0,category:"generalKnowledge",difficulty:"easy",starsAwarded:1,isActive:true})} className={primaryBtn}>+ New Question</button>
       </div>
 
       {form&&(
@@ -279,6 +279,7 @@ function QuizTab({loading,setLoading}){
               <option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option>
             </select>
             <input type="number" placeholder="Stars" value={form.starsAwarded||1} onChange={e=>setForm({...form,starsAwarded:parseInt(e.target.value)})} className={`${inputCls} w-24`}/>
+            <label className='flex items-center gap-2 text-sm min-h-[44px]'><input type="checkbox" className='w-5 h-5 accent-purple-600' checked={form.isActive!==false} onChange={e=>setForm({...form,isActive:e.target.checked})}/> Active</label>
           </div>
           <p className='text-xs text-gray-500 mt-2'>● = correct answer</p>
           <div className='flex flex-wrap gap-2 mt-3'>
@@ -298,6 +299,7 @@ function QuizTab({loading,setLoading}){
                   <div className='flex gap-2 mt-1 flex-wrap'>
                     <span className='text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full'>{q.category}</span>
                     <span className='text-xs text-gray-500'>⭐ {q.starsAwarded}</span>
+                    <span className={`text-xs px-2 py-0.5 rounded-full ${q.isActive!==false?"bg-green-100 text-green-700":"bg-gray-100 text-gray-600"}`}>{q.isActive!==false?"Active":"Inactive"}</span>
                   </div>
                 </div>
                 <div className='flex gap-2 ml-2 shrink-0'>

@@ -258,7 +258,7 @@ export const adminGetQuizQuestions=async (req,res)=>{
 
 export const adminCreateQuizQuestion=async (req,res)=>{
     try {
-        const {question,options,correctAnswer,category,difficulty,starsAwarded}=req.body
+        const {question,options,correctAnswer,category,difficulty,starsAwarded,isActive}=req.body
         if(!question||!options||correctAnswer===undefined||!category){
             return res.status(400).json({message:"question, options, correctAnswer, and category are required"})
         }
@@ -267,7 +267,8 @@ export const adminCreateQuizQuestion=async (req,res)=>{
         }
 
         const quiz=await QuizQuestion.create({
-            question,options,correctAnswer,category,difficulty,starsAwarded
+            question,options,correctAnswer,category,difficulty,starsAwarded,
+            isActive:isActive!==false
         })
         return res.status(201).json(quiz)
     } catch (error) {
@@ -277,8 +278,8 @@ export const adminCreateQuizQuestion=async (req,res)=>{
 
 export const adminUpdateQuizQuestion=async (req,res)=>{
     try {
-        const {question,options,correctAnswer,category,difficulty,starsAwarded}=req.body
-        const update={question,options,correctAnswer,category,difficulty,starsAwarded}
+        const {question,options,correctAnswer,category,difficulty,starsAwarded,isActive}=req.body
+        const update={question,options,correctAnswer,category,difficulty,starsAwarded,isActive}
         Object.keys(update).forEach(k=>update[k]===undefined&&delete update[k])
 
         const quiz=await QuizQuestion.findByIdAndUpdate(req.params.id,update,{new:true})
