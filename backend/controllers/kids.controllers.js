@@ -5,16 +5,27 @@ import QuizResult from "../models/quizResult.model.js"
 import KidsProfile from "../models/kidsProfile.model.js"
 import RewardProfile from "../models/rewardProfile.model.js"
 import ChatMessage from "../models/chatMessage.model.js"
+import StoryReadSession from "../models/storyReadSession.model.js"
 import User from "../models/user.model.js"
 import uploadOnCloudinary from "../config/cloudinary.js"
 import { buildSystemPrompt, callGemini, postFilter, filterUserInput } from "../services/flockchat.service.js"
 import { BADGE_THRESHOLDS, updateBadges, awardStars } from "../services/rewards.service.js"
 import { startGame, submitGame, normalizeDifficulty } from "../services/games.service.js"
 
+const STORY_MIN_READ_SECONDS=Math.max(0,parseInt(process.env.STORY_MIN_READ_SECONDS||"60",10)||60)
+const STORY_READ_TOLERANCE_SECONDS=5
+const STORY_READ_SESSION_MAX_AGE_MS=3*60*60*1000
+
+const requiredStoryReadMs=()=>Math.max(0,STORY_MIN_READ_SECONDS-STORY_READ_TOLERANCE_SECONDS)*1000
+
 export const getStories=async (req,res)=>{
     try {
         const lang = (req.query.lang && (req.query.lang === "ur" || req.query.lang === "en")) ? req.query.lang : "en"
-        const stories=await KidStory.find({isActive:true}).select("title content translations coverImage category readingLevel starsAwarded")
+        const [stories,profile]=await Promise.all([
+            KidStory.find({isActive:true}).select("title content translations coverImage category readingLevel starsAwarded"),
+            KidsProfile.findOne({userId:req.userId}).select("completedStories").lean()
+        ])
+        const readIds=new Set((profile?.completedStories||[]).map(id=>String(id)))
         const localized=stories.map(s=>{
             const t=(s.translations&&s.translations[lang])||{}
             const tEn=(s.translations&&s.translations.en)||{}
@@ -26,7 +37,8 @@ export const getStories=async (req,res)=>{
                 coverImage:s.coverImage,
                 category:s.category,
                 readingLevel:s.readingLevel,
-                starsAwarded:s.starsAwarded
+                starsAwarded:s.starsAwarded,
+                isRead:readIds.has(String(s._id))
             }
         })
         return res.status(200).json(localized)
@@ -42,21 +54,52 @@ export const getStory=async (req,res)=>{
         if(!story||!story.isActive){
             return res.status(404).json({message:"story not found"})
         }
+        const profile=await KidsProfile.findOne({userId:req.userId}).select("completedStories").lean()
+        const readIds=new Set((profile?.completedStories||[]).map(id=>String(id)))
         const t=(story.translations&&story.translations[lang])||{}
         const tEn=(story.translations&&story.translations.en)||{}
         const result=story.toObject()
         result.title=t.title||tEn.title||story.title
         result.content=t.content||tEn.content||story.content
         result.moralSummary=t.moralSummary||tEn.moralSummary||""
+        result.isRead=readIds.has(String(story._id))
         return res.status(200).json(result)
     } catch (error) {
         return res.status(500).json({message:`get story error ${error}`})
     }
 }
 
+export const startStoryRead=async (req,res)=>{
+    try {
+        const story=await KidStory.findOne({_id:req.params.id,isActive:true}).select("_id")
+        if(!story){
+            return res.status(404).json({message:"story not found"})
+        }
+
+        const startedAt=new Date()
+        const session=await StoryReadSession.findOneAndUpdate(
+            {childId:req.userId,storyId:story._id},
+            {$set:{startedAt}},
+            {new:true,upsert:true,setDefaultsOnInsert:true}
+        )
+
+        const profile=await KidsProfile.findOne({userId:req.userId}).select("completedStories").lean()
+        const alreadyRead=!!(profile?.completedStories||[]).some(id=>String(id)===String(story._id))
+
+        return res.status(200).json({
+            storyId:story._id,
+            startedAt:session.startedAt,
+            minReadSeconds:STORY_MIN_READ_SECONDS,
+            alreadyRead
+        })
+    } catch (error) {
+        return res.status(500).json({message:`start read error ${error}`})
+    }
+}
+
 export const markStoryRead=async (req,res)=>{
     try {
-        const story=await KidStory.findById(req.params.id)
+        const story=await KidStory.findOne({_id:req.params.id,isActive:true})
         if(!story){
             return res.status(404).json({message:"story not found"})
         }
@@ -66,8 +109,27 @@ export const markStoryRead=async (req,res)=>{
             profile=await KidsProfile.create({userId:req.userId})
         }
 
-        if(profile.completedStories.includes(story._id)){
-            return res.status(200).json({message:"already read",stars:profile.stars})
+        if(profile.completedStories.some(id=>String(id)===String(story._id))){
+            return res.status(200).json({message:"already read",stars:profile.stars,alreadyRead:true})
+        }
+
+        const session=await StoryReadSession.findOne({childId:req.userId,storyId:story._id})
+        if(!session){
+            return res.status(400).json({message:"Please read the story a little longer"})
+        }
+
+        const elapsedMs=Date.now()-new Date(session.startedAt).getTime()
+        if(elapsedMs>STORY_READ_SESSION_MAX_AGE_MS){
+            await StoryReadSession.deleteOne({_id:session._id})
+            return res.status(400).json({message:"Please read the story a little longer"})
+        }
+
+        const requiredMs=requiredStoryReadMs()
+        if(elapsedMs<requiredMs){
+            return res.status(400).json({
+                message:"Please read the story a little longer",
+                secondsRemaining:Math.ceil((requiredMs-elapsedMs)/1000)
+            })
         }
 
         profile.completedStories.push(story._id)
@@ -75,8 +137,9 @@ export const markStoryRead=async (req,res)=>{
         await profile.save()
 
         await updateBadges(req.userId,profile.stars)
+        await StoryReadSession.deleteOne({_id:session._id})
 
-        return res.status(200).json({message:"story marked as read",starsEarned:story.starsAwarded,totalStars:profile.stars})
+        return res.status(200).json({message:"story marked as read",starsEarned:story.starsAwarded,totalStars:profile.stars,alreadyRead:false})
     } catch (error) {
         return res.status(500).json({message:`mark read error ${error}`})
     }

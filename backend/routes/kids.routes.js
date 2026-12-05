@@ -3,7 +3,7 @@ import isAuth from "../middlewares/isAuth.js"
 import requireRole from "../middlewares/requireRole.js"
 import multer from "multer"
 import rateLimiter from "../middlewares/rateLimiter.js"
-import { getStories, getStory, markStoryRead, getQuizQuestions, submitQuizResult, startGameSession, submitGameSession, saveDrawing, getKidsProfile, sendChat, getChatHistory } from "../controllers/kids.controllers.js"
+import { getStories, getStory, startStoryRead, markStoryRead, getQuizQuestions, submitQuizResult, startGameSession, submitGameSession, saveDrawing, getKidsProfile, sendChat, getChatHistory } from "../controllers/kids.controllers.js"
 import { getLeaderboardByStars, getWeeklyLeaderboard, getCategoryLeaderboard, getMyStats, getLeaderboardCategories, getGameLeaderboard } from "../controllers/leaderboard.controllers.js"
 
 const kidsRouter=express.Router()
@@ -11,6 +11,7 @@ const upload=multer({dest:"./public"})
 
 kidsRouter.get("/stories",isAuth,requireRole("CHILD"),getStories)
 kidsRouter.get("/stories/:id",isAuth,requireRole("CHILD"),getStory)
+kidsRouter.post("/stories/:id/start-read",isAuth,requireRole("CHILD"),startStoryRead)
 kidsRouter.post("/stories/:id/read",isAuth,requireRole("CHILD"),markStoryRead)
 
 kidsRouter.get("/quiz/:category",isAuth,requireRole("CHILD"),getQuizQuestions)
