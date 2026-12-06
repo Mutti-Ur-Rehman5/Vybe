@@ -4,6 +4,43 @@ Update this file at the end of every work session. Keep entries short and factua
 
 ---
 
+## Recent Updates (2026-12-05) — Kids reading time, unseen quiz tracking, safe imagery
+
+Three ordered parts completed. Commits: `82fe620` (Part 1), `9bb2f3e` (Part 2), `ca2cc73` (Part 3). Adult Mode, Auth, Admin login, and unrelated games/rewards logic were not changed.
+
+### Part 1 — server-enforced story reading time
+- Env: `STORY_MIN_READ_SECONDS=60` added to `backend/.env.example` (runtime reads it with a 60s default; no override in `.env` means 60).
+- New model: `StoryReadSession` (`childId`, `storyId`, `startedAt`), unique `{childId, storyId}`, index on `startedAt`.
+- New endpoint: `POST /api/kids/stories/:id/start-read` (CHILD only). Upserts the session and resets `startedAt`; returns `{storyId, startedAt, minReadSeconds, alreadyRead}`.
+- `POST /api/kids/stories/:id/read` now requires `elapsed >= max(0, STORY_MIN_READ_SECONDS - 5)` seconds (5s tolerance) and rejects too-early calls with HTTP 400 `{message:"Please read the story a little longer", secondsRemaining}`. Sessions older than 3h are deleted and treated as too early, so stale sessions restart cleanly. Stars are still awarded once (completedStories check preserved).
+- Frontend (`KidsStoryReader.jsx`): countdown ticks only while `document.visibilityState` is visible; changing EN/UR only re-fetches the story, never resets the timer; button stays disabled until 0; `Read ✅` state preserved.
+- Live verification: PASS — early mark 400 with `secondsRemaining:5`; 10s test awarded 5 stars; repeat mark returned already-read; CHILD-only 403 for wrong role; 401 without auth; hidden tab paused countdown; EN→UR kept timer; list showed `Read ✅`.
+
+### Part 2 — unseen quiz questions per child/category
+- New model: `QuizSeenQuestion` (`childId`, `category`, `questionIds[]`, `cycle`), unique `{childId, category}`.
+- `QuizQuestion` gained `isActive` (default true). Active filter is `{category, isActive:{$ne:false}}` so old docs without the field still count.
+- `GET /api/kids/quiz/:category` now picks unseen active questions first, never duplicates within a session, and starts a new cycle only when fewer than 10 unseen questions remain. It serves the remaining unseen + fills from the old cycle, then increments `cycle`. Small banks (<=10) serve every active question once. Deleted/deactivated IDs are pruned from the tracker. Newly added active questions are unseen immediately.
+- Scoring, star awards, quiz caps, and result payloads were not changed. Admin create/update/list now persist `isActive`.
+- Live verification: PASS — two non-overlapping 10-question sessions from a 25+ bank; tracker showed 20 seen/cycle 0; cycle reset to 1 when unseen <10; new question served immediately; deleted/inactive ignored and pruned; no intra-session duplicates; independent child trackers; admin `isActive` persisted. Test data cleaned up; all 6 categories have 24 active questions.
+
+### Part 3 — free/legal/original Kids Mode imagery
+- Added 76 original local SVGs under `frontend/public/kids` (tiles, game icons + banners, quiz categories, badges, avatars, home/leaderboard/empty art, 10 story covers + 20 illustrations). No hotlinks, no copyrighted characters, no real child photos, no scary content.
+- New shared frontend pieces: `kidsImages.js` (asset map, Cloudinary optimizer, badge/avatar helpers), `KidsImage.jsx` (alt, intrinsic width/height, `loading="lazy"`, `decoding="async"`, data-URI fallback on error), `KidsAvatar.jsx`, `GameBanner.jsx`.
+- `KidsImage` passes Cloudinary `/upload/` URLs through `f_auto,q_auto,w_<width>`; local SVG and other URLs are left unchanged. The fallback is an inline original SVG data URI.
+- Backend schema/API: `KidStory.illustrations[{url,alt,afterParagraph}]`; `QuizQuestion.image`; kids story list/detail returns illustrations; quiz safe payload returns `image`; admin story create/update accept `coverImage` URL or multipart file plus `illustrations` JSON; admin quiz create/update accept `image`. Invalid illustrations JSON returns 400.
+- Seed scripts: `seedMoralStories.js` assigns covers + 2 illustrations to each seeded story and backfills only stories with missing cover/illustrations; `seedQuizQuestions.js` assigns a category image and backfills only missing/empty/null `image`. Ran both: 10 stories had artwork updated; quiz image backfill completed.
+- Frontend surfaces updated: Kids Home tiles/avatar/badge/hero, story list covers and reader cover + illustrations, quiz category tiles and question image, all 7 game screens (header banners), Games hub icons, Rewards badges, Leaderboard hero/avatar/badge, and empty state.
+- Admin UI (`AdminKidsContent.jsx`): story form now has cover URL + file upload + up to 4 illustration rows (URL/alt/afterParagraph); quiz form has image URL + preview.
+- **Drawing gallery was intentionally skipped** to avoid changing canvas logic, as allowed by the task.
+- Live verification: PASS — story covers and illustrations load (lazy-loaded illustrations appear after scrolling); quiz category/question images load; all 7 game icons and banner SVGs return 200 and render; Rewards badges and Leaderboard hero/avatars render; Home tiles/avatar/hero render; empty state renders; images expose alt/width/height/loading; Cloudinary optimizer output verified; fallback data URI decodes; admin story/quiz create→list→delete and invalid-illustrations 400 verified. Backend `node --check`, frontend `npm run build`, and ESLint on all touched files passed (0 errors; only the 8 pre-existing `react-hooks/exhaustive-deps` warnings in `AdminKidsContent.jsx`).
+- Note: hard-reloading a deep Kids route can briefly redirect through `/kids` while Redux auth state rehydrates (pre-existing SPA behavior); in-app navigation to every Kids screen was used for verification.
+
+### Cleanup / env
+- Temporary asset generator and Part 3 admin verification script deleted. QA admin quiz/story records created during verification were deleted. No secrets were printed.
+- Test child used for browser checks: `qastory1796454414687@example.com` (`Qa Story`). Backend and Vite were restarted after the changes.
+
+---
+
 ## Recent Updates (2026-11-20)
 - **Kids Signup typing bug (Parent/Guardian Email):** Root cause was UI overlay/pointer capture — the floating `<label>` was absolutely positioned without an explicit unfocused `top`, had default pointer events, and could sit over the input/hijack clicks; the helper text was also absolutely positioned (`absolute -bottom-5`) and could overlap adjacent fields. Fix (minimal, `frontend/src/pages/KidsSignup.jsx` only): made floating labels `pointer-events-none`, added `htmlFor/id` association and explicit unfocused `top-3`, floated labels on focus/filled state, moved Parent/Guardian helper text into normal flow with `min-h-[20px]` (no overlay/layout jump), added `name`/`autoComplete="off"` on email fields, and gave password input `pr-11` for icon clearance. No signup API/validation/route/Adult/Admin changes for this bug.
 - **Kids Signup age limit + overlap hardening:** Added `MAX_KID_AGE = 16` and `MIN_KID_AGE = 6` constants (frontend `KidsSignup.jsx`, backend `backend/utils/validation.js`) and DOB-based age validation. Frontend: DOB input `min/max`, inline error (`Kid accounts are for ages up to 16` when >16), submit disabled on DOB error, normal-flow helper/error text. Backend: `validateKidAge()` in `backend/utils/validation.js`; `signUpChild` in `backend/controllers/auth.controllers.js` rejects invalid/over-age/under-age DOB with clear 400 message. Child `childEmail !== parentEmail` rule unchanged. Verified: build passed, KidsSignup eslint clean, backend syntax checks passed, browser checks on `/kids-signup` showed parent email typeable/focus kept, DOB>16 error+disabled button, API 400 for age>16.
