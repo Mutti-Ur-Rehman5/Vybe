@@ -6,6 +6,8 @@ import KidsScreen from '../../components/kids/KidsScreen'
 import KidsBackButton from '../../components/kids/KidsBackButton'
 import KidsPanel from '../../components/kids/KidsPanel'
 import KidsProgress from '../../components/kids/KidsProgress'
+import KidsImage from '../../components/kids/KidsImage'
+import { badgeImage } from '../../components/kids/kidsImages'
 
 function KidsRewards() {
   const [profile,setProfile]=useState(null)
@@ -68,7 +70,13 @@ function KidsRewards() {
           const earned=profile.badges?.some(b=>b.badgeId===threshold.badgeId)
           return (
             <KidsPanel key={threshold.badgeId} className='p-4 text-center'>
-              <span className={`text-3xl block mb-1 ${earned?"kids-star-pop":"grayscale opacity-60"}`}>{threshold.icon}</span>
+              <KidsImage
+                src={badgeImage(threshold.badgeId)}
+                alt={`${threshold.name} badge`}
+                width={80}
+                height={80}
+                className={`w-16 h-16 mx-auto mb-1 ${earned?"kids-star-pop":"grayscale opacity-60"}`}
+              />
               <p className='font-bold text-base text-gray-700 leading-tight'>{threshold.name}</p>
               {earned?(
                 <p className='text-base text-green-600 font-semibold mt-1'>Earned! ✅</p>

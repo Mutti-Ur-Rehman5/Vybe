@@ -82,7 +82,8 @@ function StoriesTab({loading,setLoading}){
   const blankForm=()=>({
     title:"",content:"",moralSummary:"",
     urTitle:"",urContent:"",urMoralSummary:"",
-    category:"moral",readingLevel:"easy",starsAwarded:5,isActive:true
+    category:"moral",readingLevel:"easy",starsAwarded:5,isActive:true,
+    coverImage:"",illustrations:[],coverFile:null
   })
 
   const handleEdit=async (s)=>{
@@ -98,8 +99,25 @@ function StoriesTab({loading,setLoading}){
       category:s.category||"moral",
       readingLevel:s.readingLevel||"easy",
       starsAwarded:s.starsAwarded||5,
-      isActive:s.isActive!==false
+      isActive:s.isActive!==false,
+      coverImage:s.coverImage||"",
+      illustrations:Array.isArray(s.illustrations)?s.illustrations.map(i=>({url:i.url||"",alt:i.alt||"",afterParagraph:i.afterParagraph||0})):[],
+      coverFile:null
     })
+  }
+
+  const updateIllustration=(index,patch)=>{
+    const next=(form.illustrations||[]).map((item,i)=>i===index?{...item,...patch}:item)
+    setForm({...form,illustrations:next})
+  }
+
+  const addIllustration=()=>{
+    if((form.illustrations||[]).length>=4) return
+    setForm({...form,illustrations:[...(form.illustrations||[]),{url:"",alt:"",afterParagraph:0}]})
+  }
+
+  const removeIllustration=(index)=>{
+    setForm({...form,illustrations:(form.illustrations||[]).filter((_,i)=>i!==index)})
   }
 
   const handleSave=async ()=>{
@@ -117,6 +135,12 @@ function StoriesTab({loading,setLoading}){
       fd.append("readingLevel",form.readingLevel)
       fd.append("starsAwarded",form.starsAwarded)
       fd.append("isActive",form.isActive!==false)
+      if(form.coverImage) fd.append("coverImage",form.coverImage)
+      const illustrations=(form.illustrations||[])
+        .filter(i=>String(i.url||"").trim())
+        .map(i=>({url:String(i.url).trim(),alt:String(i.alt||"").trim(),afterParagraph:Math.max(0,parseInt(i.afterParagraph,10)||0)}))
+      fd.append("illustrations",JSON.stringify(illustrations))
+      if(form.coverFile) fd.append("coverImage",form.coverFile)
       if(form._id){
         await axios.put(`${serverUrl}/api/admin/stories/${form._id}`,fd,{withCredentials:true,headers:{"Content-Type":"multipart/form-data"}})
       }else{
@@ -163,6 +187,40 @@ function StoriesTab({loading,setLoading}){
           <div className='flex items-center gap-3 mt-3'>
             <label className='flex items-center gap-2 text-sm min-h-[44px]'><input type="checkbox" className='w-5 h-5 accent-purple-600' checked={form.isActive!==false} onChange={e=>setForm({...form,isActive:e.target.checked})}/> Active</label>
           </div>
+
+          <div className='mt-4 border-t border-purple-100 pt-3'>
+            <h4 className='font-bold text-gray-800 text-sm mb-2'>Story artwork</h4>
+            <div className='grid md:grid-cols-2 gap-3'>
+              <label className='text-sm'>
+                Cover image URL
+                <input placeholder="/kids/stories/cover.svg" value={form.coverImage||""} onChange={e=>setForm({...form,coverImage:e.target.value})} className={`${inputCls} mt-1`}/>
+              </label>
+              <label className='text-sm'>
+                Or upload cover
+                <input type="file" accept="image/*" onChange={e=>setForm({...form,coverFile:e.target.files?.[0]||null})} className={`${inputCls} mt-1 py-2`}/>
+              </label>
+            </div>
+            {(form.coverFile||form.coverImage)&&(
+              <img src={form.coverFile?URL.createObjectURL(form.coverFile):form.coverImage} alt="Cover preview" className='mt-2 h-20 w-32 object-cover rounded-xl border border-white/80'/>
+            )}
+
+            <div className='flex items-center justify-between gap-2 mt-3'>
+              <p className='text-xs text-gray-500'>Illustrations (max 4). “After paragraph” is the paragraph number the image follows.</p>
+              <button type="button" onClick={addIllustration} disabled={(form.illustrations||[]).length>=4} className={primaryBtn}>+ Add image</button>
+            </div>
+            <div className='space-y-2 mt-2'>
+              {(form.illustrations||[]).map((ill,i)=>(
+                <div key={i} className='grid md:grid-cols-[1fr_1fr_90px_auto] gap-2 items-center bg-white/70 rounded-2xl p-2'>
+                  <input placeholder="Image URL" value={ill.url||""} onChange={e=>updateIllustration(i,{url:e.target.value})} className={inputCls}/>
+                  <input placeholder="Alt text" value={ill.alt||""} onChange={e=>updateIllustration(i,{alt:e.target.value})} className={inputCls}/>
+                  <input type="number" min="0" placeholder="After ¶" value={ill.afterParagraph||0} onChange={e=>updateIllustration(i,{afterParagraph:e.target.value})} className={inputCls}/>
+                  <button type="button" onClick={()=>removeIllustration(i)} className={delBtn}>Remove</button>
+                </div>
+              ))}
+              {(form.illustrations||[]).length===0&&<p className='text-xs text-gray-500'>No illustrations yet.</p>}
+            </div>
+          </div>
+
           <div className='flex flex-wrap gap-2 mt-3'>
             <button onClick={handleSave} disabled={saving} className={saveBtn}>{saving?<ClipLoader size={14} color="white"/>:"Save"}</button>
             <button onClick={()=>setForm(null)} className={cancelBtn}>Cancel</button>
@@ -257,12 +315,19 @@ function QuizTab({loading,setLoading}){
             {QUIZ_CATEGORIES.map(c=><option key={c} value={c}>{c}</option>)}
           </select>
         </div>
-        <button onClick={()=>setForm({question:"",options:["","","",""],correctAnswer:0,category:"generalKnowledge",difficulty:"easy",starsAwarded:1,isActive:true})} className={primaryBtn}>+ New Question</button>
+        <button onClick={()=>setForm({question:"",options:["","","",""],correctAnswer:0,category:"generalKnowledge",difficulty:"easy",starsAwarded:1,isActive:true,image:""})} className={primaryBtn}>+ New Question</button>
       </div>
 
       {form&&(
         <div className={panelCls}>
           <input placeholder="Question" value={form.question||""} onChange={e=>setForm({...form,question:e.target.value})} className={`${inputCls} mb-3`}/>
+          <div className='grid md:grid-cols-2 gap-3 mb-3'>
+            <label className='text-sm'>
+              Image URL (optional)
+              <input placeholder="/kids/quiz/space.svg" value={form.image||""} onChange={e=>setForm({...form,image:e.target.value})} className={`${inputCls} mt-1`}/>
+            </label>
+            {form.image&&<img src={form.image} alt="Question image preview" className='h-16 w-24 object-cover rounded-xl border border-white/80 self-end'/>}
+          </div>
           <div className='grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3'>
             {form.options?.map((opt,i)=>(
               <div key={i} className='flex items-center gap-2'>

@@ -7,6 +7,9 @@ import KidsScreen from '../../components/kids/KidsScreen'
 import KidsButton from '../../components/kids/KidsButton'
 import KidsPanel from '../../components/kids/KidsPanel'
 import KidsChip from '../../components/kids/KidsChip'
+import KidsImage from '../../components/kids/KidsImage'
+import KidsAvatar from '../../components/kids/KidsAvatar'
+import { KIDS_IMAGES, badgeImage } from '../../components/kids/kidsImages'
 import { useSelector } from 'react-redux'
 
 function KidsHome() {
@@ -27,21 +30,19 @@ function KidsHome() {
   },[])
 
   const tiles=[
-    {icon:"📖",label:"Stories",path:"/kids/stories",tint:"blue"},
-    {icon:"🧠",label:"Quiz",path:"/kids/quiz",tint:"purple"},
-    {icon:"🎮",label:"Games",path:"/kids/games",tint:"green"},
-    {icon:"🎨",label:"Drawing",path:"/kids/canvas",tint:"orange"},
-    {icon:"🏆",label:"Rewards",path:"/kids/rewards",tint:"amber"},
-    {icon:"🏅",label:"Leaderboard",path:"/kids/leaderboard",tint:"pink"}
+    {icon:"📖",image:KIDS_IMAGES.tiles.stories,label:"Stories",path:"/kids/stories",tint:"blue"},
+    {icon:"🧠",image:KIDS_IMAGES.tiles.quiz,label:"Quiz",path:"/kids/quiz",tint:"purple"},
+    {icon:"🎮",image:KIDS_IMAGES.tiles.games,label:"Games",path:"/kids/games",tint:"green"},
+    {icon:"🎨",image:KIDS_IMAGES.tiles.drawing,label:"Drawing",path:"/kids/canvas",tint:"orange"},
+    {icon:"🏆",image:KIDS_IMAGES.tiles.rewards,label:"Rewards",path:"/kids/rewards",tint:"amber"},
+    {icon:"🏅",image:KIDS_IMAGES.tiles.leaderboard,label:"Leaderboard",path:"/kids/leaderboard",tint:"pink"}
   ]
 
   return (
     <KidsScreen tint="yellow">
       {/* Greeting panel */}
       <KidsPanel level="raised" className='p-4 mb-5 flex items-center gap-3'>
-        <span className='flex items-center justify-center w-14 h-14 rounded-full bg-gradient-to-br from-purple-400 to-pink-500 text-white text-2xl font-bold shrink-0 shadow-sm'>
-          {(userData?.name||"?").charAt(0).toUpperCase()}
-        </span>
+        <KidsAvatar name={userData?.name} avatar={userData?.profileImage} className='w-14 h-14 shrink-0 shadow-sm ring-2 ring-white'/>
         <div className='min-w-0 flex-1'>
           <h1 className='text-2xl font-bold text-purple-700 truncate'>Hi, {userData?.name}! 👋</h1>
           <p className='text-gray-600 text-base'>What would you like to do today?</p>
@@ -54,10 +55,24 @@ function KidsHome() {
         )}
       </KidsPanel>
 
+      <KidsImage
+        src={KIDS_IMAGES.misc.homeHero}
+        alt="A sunny green hill with a cosy home and an open storybook."
+        width={400}
+        height={180}
+        className='w-full h-auto rounded-3xl mb-5 ks-raised'
+      />
+
       {/* Badge */}
       {profile&&(
         <div className='ks-raised rounded-3xl p-4 mb-5 text-white flex items-center gap-3 bg-gradient-to-r from-purple-500 to-pink-500'>
-          <span className='text-3xl'>{profile.badges?.length>0?profile.badges[profile.badges.length-1].icon:"🌟"}</span>
+          <KidsImage
+            src={badgeImage(profile.currentBadge||profile.badges?.[profile.badges.length-1]?.badgeId)}
+            alt=""
+            width={56}
+            height={56}
+            className='w-14 h-14 shrink-0 drop-shadow'
+          />
           <div className='min-w-0'>
             <p className='font-bold text-lg leading-tight'>{profile.currentBadge?profile.currentBadge.replace(/_/g," "):"Newcomer"}</p>
             <p className='text-base opacity-90'>{profile.badges?.length>0?"You're on a roll!":"Keep earning stars to unlock badges!"}</p>
@@ -71,6 +86,7 @@ function KidsHome() {
           <KidsTile
             key={tile.path}
             icon={tile.icon}
+            image={tile.image}
             label={tile.label}
             tint={tile.tint}
             variant="spatial"

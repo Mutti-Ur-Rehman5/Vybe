@@ -8,6 +8,7 @@ import KidsBackButton from '../../components/kids/KidsBackButton'
 import KidsEmptyState from '../../components/kids/KidsEmptyState'
 import KidsPanel from '../../components/kids/KidsPanel'
 import KidsProgress from '../../components/kids/KidsProgress'
+import KidsImage from '../../components/kids/KidsImage'
 import LanguageToggle from '../../components/kids/KidsLanguage'
 import { useKidsLanguage } from '../../components/kids/kidsLanguageContext'
 
@@ -121,7 +122,13 @@ function KidsStoryReader() {
         </div>
 
         {selectedStory.coverImage&&(
-          <img src={selectedStory.coverImage} alt={`Cover illustration for ${selectedStory.title}`} className='ks-raised w-full h-48 object-cover rounded-3xl mb-4'/>
+          <KidsImage
+            src={selectedStory.coverImage}
+            alt={`Cover illustration for ${selectedStory.title}`}
+            width={400}
+            height={300}
+            className='ks-raised w-full h-48 object-cover rounded-3xl mb-4'
+          />
         )}
 
         <div className='flex items-center gap-2 mb-2'>
@@ -134,6 +141,21 @@ function KidsStoryReader() {
           <h1 className={`text-2xl font-bold text-gray-800 mb-3 ${isUr?"urdu-font":""}`} dir={isUr?"rtl":"ltr"}>{selectedStory.title}</h1>
           <p className={`text-gray-700 leading-relaxed text-lg whitespace-pre-wrap ${isUr?"urdu-font":""}`} dir={isUr?"rtl":"ltr"}>{selectedStory.content}</p>
         </KidsPanel>
+
+        {Array.isArray(selectedStory.illustrations)&&selectedStory.illustrations.filter(ill=>ill?.url).length>0&&(
+          <div className='grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4'>
+            {selectedStory.illustrations.filter(ill=>ill?.url).map((ill,index)=>(
+              <KidsImage
+                key={`${ill.url}-${index}`}
+                src={ill.url}
+                alt={ill.alt||`Illustration ${index+1} for ${selectedStory.title}`}
+                width={400}
+                height={240}
+                className='w-full h-auto rounded-3xl object-cover ks-raised'
+              />
+            ))}
+          </div>
+        )}
 
         {selectedStory.moralSummary&&(
           <KidsPanel className='p-4 mb-2'>
@@ -198,7 +220,13 @@ function KidsStoryReader() {
           {stories.map((story)=>(
             <div key={story._id} onClick={()=>handleReadStory(story._id)} onKeyDown={(e)=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();handleReadStory(story._id)}}} role="button" tabIndex={0} aria-label={story.title} className='ks-glass ks-panel ks-focusable ks-hover-lift rounded-3xl p-4 cursor-pointer flex items-center gap-4'>
               {story.coverImage?(
-                <img src={story.coverImage} alt={`Cover illustration for ${story.title}`} className='w-16 h-16 rounded-2xl object-cover shrink-0'/>
+                <KidsImage
+                  src={story.coverImage}
+                  alt={`Cover illustration for ${story.title}`}
+                  width={64}
+                  height={64}
+                  className='w-16 h-16 rounded-2xl object-cover shrink-0'
+                />
               ):(
                 <div className='w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-400 to-purple-400 flex items-center justify-center text-3xl shrink-0'>📖</div>
               )}

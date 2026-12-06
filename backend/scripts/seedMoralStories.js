@@ -165,6 +165,93 @@ const STORIES = [
   }
 ]
 
+// Original local SVG artwork shipped with the frontend (no external/hotlinked assets).
+const STORY_ASSETS = {
+  "The Honest Little Shopkeeper": {
+    slug: "honest-shopkeeper",
+    alts: [
+      "Ali returns the extra change to the customer outside the little shop.",
+      "Ali and his uncle smile together in their tidy shop."
+    ]
+  },
+  "The Kind Sparrow": {
+    slug: "kind-sparrow",
+    alts: [
+      "A small sparrow shares crumbs with a hungry ant beside the river.",
+      "The ant helps the sparrow by warning her about the hunter."
+    ]
+  },
+  "Sharing the Watermelon": {
+    slug: "sharing-watermelon",
+    alts: [
+      "Sara cuts her big watermelon into pieces to share.",
+      "Sara, Ravi, and her family enjoy watermelon together."
+    ]
+  },
+  "The Little Artist Who Never Gave Up": {
+    slug: "little-artist",
+    alts: [
+      "The young artist keeps painting at her easel, even after a mistake.",
+      "A colourful finished painting shines on the easel."
+    ]
+  },
+  "The Truth About the Broken Vase": {
+    slug: "broken-vase",
+    alts: [
+      "A cracked vase with fresh flowers sits on a table.",
+      "The mended vase holds pretty flowers after the truth is told."
+    ]
+  },
+  "Grateful for What We Have": {
+    slug: "grateful-heart",
+    alts: [
+      "A warm home with a heart above it and the sun shining.",
+      "A child looks happily at the simple, cosy house."
+    ]
+  },
+  "Working Together as a Team": {
+    slug: "teamwork",
+    alts: [
+      "Three friends stand together and hold hands as a team.",
+      "The team works side by side to finish their task."
+    ]
+  },
+  "Patience Pays Off": {
+    slug: "patience",
+    alts: [
+      "A tiny green sprout grows in a pot beside a clock.",
+      "The sprout grows taller as the child waits patiently."
+    ]
+  },
+  "The Reward of Returning Lost Things": {
+    slug: "lost-and-found",
+    alts: [
+      "A lost box tied with ribbon sits beside a golden key.",
+      "The lost things are returned safely to their owner."
+    ]
+  },
+  "Helping a Friend in Need": {
+    slug: "helping-friend",
+    alts: [
+      "Two friends hold hands with a heart floating above them.",
+      "One friend helps the other carry her books."
+    ]
+  }
+}
+
+const storyArt = (title) => {
+  const art = STORY_ASSETS[title]
+  if (!art) return {}
+  return {
+    coverImage: `/kids/stories/${art.slug}-cover.svg`,
+    illustrations: art.alts.map((alt, index) => ({
+      url: `/kids/stories/${art.slug}-${index + 1}.svg`,
+      alt,
+      afterParagraph: 0
+    }))
+  }
+}
+
 async function migrateExistingStories() {
   const stories = await KidStory.find({})
   let migrated = 0
@@ -201,18 +288,36 @@ async function seed() {
 
   let inserted = 0
   let skipped = 0
+  let artworkUpdated = 0
 
   for (const story of STORIES) {
+    const art = storyArt(story.en.title)
     const exists = await KidStory.findOne({ "translations.en.title": story.en.title })
     if (exists) {
+      // Fill in missing artwork on already-seeded stories without overwriting
+      // covers or illustrations an admin may have uploaded later.
+      let changed = false
+      if (!exists.coverImage && art.coverImage) {
+        exists.coverImage = art.coverImage
+        changed = true
+      }
+      if ((!exists.illustrations || exists.illustrations.length === 0) && art.illustrations) {
+        exists.illustrations = art.illustrations
+        changed = true
+      }
+      if (changed) {
+        await exists.save()
+        artworkUpdated++
+      }
       skipped++
       continue
     }
-    const coverImage = await uploadCoverIfPresent(story.en.title.toLowerCase().replace(/[^a-z0-9]+/g, "_"))
+    const coverImage = art.coverImage || await uploadCoverIfPresent(story.en.title.toLowerCase().replace(/[^a-z0-9]+/g, "_"))
     await KidStory.create({
       title: story.en.title,
       content: story.en.content,
       coverImage,
+      illustrations: art.illustrations,
       category: story.category,
       readingLevel: story.readingLevel,
       starsAwarded: story.starsAwarded,
@@ -223,7 +328,7 @@ async function seed() {
   }
 
   const total = await KidStory.countDocuments()
-  console.log(`✅ Moral stories seed complete. Inserted ${inserted}, skipped ${skipped}. Total stories in DB: ${total}`)
+  console.log(`✅ Moral stories seed complete. Inserted ${inserted}, skipped ${skipped}, artwork updated ${artworkUpdated}. Total stories in DB: ${total}`)
   process.exit(0)
 }
 

@@ -158,9 +158,22 @@ export const adminGetStories=async (req,res)=>{
     }
 }
 
+const parseStoryIllustrations=(raw)=>{
+    if(!raw) return undefined
+    const parsed=JSON.parse(raw)
+    if(!Array.isArray(parsed)){
+        throw new Error("illustrations must be an array")
+    }
+    return parsed.slice(0,4).map(item=>({
+        url:String(item?.url||"").trim(),
+        alt:String(item?.alt||"").trim(),
+        afterParagraph:Math.max(0,parseInt(item?.afterParagraph,10)||0)
+    })).filter(item=>item.url)
+}
+
 export const adminCreateStory=async (req,res)=>{
     try {
-        const {title,content,category,readingLevel,starsAwarded,isActive}=req.body
+        const {title,content,category,readingLevel,starsAwarded,isActive,coverImage}=req.body
         if(!title||!content){
             return res.status(400).json({message:"title and content are required"})
         }
@@ -174,13 +187,21 @@ export const adminCreateStory=async (req,res)=>{
             }
         }
 
-        let coverImage
+        let illustrations
+        try {
+            illustrations=parseStoryIllustrations(req.body.illustrations)
+        } catch (error) {
+            return res.status(400).json({message:"illustrations must be valid JSON array"})
+        }
+
+        let coverImageUrl=coverImage
         if(req.file){
-            coverImage=await uploadOnCloudinary(req.file.path)
+            coverImageUrl=await uploadOnCloudinary(req.file.path)
         }
 
         const story=await KidStory.create({
-            title,content,category,readingLevel,starsAwarded,isActive,coverImage,translations
+            title,content,category,readingLevel,starsAwarded,isActive,
+            coverImage:coverImageUrl,illustrations,translations
         })
 
         return res.status(201).json(story)
@@ -191,8 +212,8 @@ export const adminCreateStory=async (req,res)=>{
 
 export const adminUpdateStory=async (req,res)=>{
     try {
-        const {title,content,category,readingLevel,starsAwarded,isActive}=req.body
-        const update={title,content,category,readingLevel,starsAwarded,isActive}
+        const {title,content,category,readingLevel,starsAwarded,isActive,coverImage}=req.body
+        const update={title,content,category,readingLevel,starsAwarded,isActive,coverImage}
 
         if(req.body.translations){
             try {
@@ -200,6 +221,12 @@ export const adminUpdateStory=async (req,res)=>{
             } catch (error) {
                 return res.status(400).json({message:"translations must be valid JSON"})
             }
+        }
+
+        try {
+            update.illustrations=parseStoryIllustrations(req.body.illustrations)
+        } catch (error) {
+            return res.status(400).json({message:"illustrations must be valid JSON array"})
         }
 
         if(req.file){
@@ -258,7 +285,7 @@ export const adminGetQuizQuestions=async (req,res)=>{
 
 export const adminCreateQuizQuestion=async (req,res)=>{
     try {
-        const {question,options,correctAnswer,category,difficulty,starsAwarded,isActive}=req.body
+        const {question,options,correctAnswer,category,difficulty,starsAwarded,isActive,image}=req.body
         if(!question||!options||correctAnswer===undefined||!category){
             return res.status(400).json({message:"question, options, correctAnswer, and category are required"})
         }
@@ -267,7 +294,7 @@ export const adminCreateQuizQuestion=async (req,res)=>{
         }
 
         const quiz=await QuizQuestion.create({
-            question,options,correctAnswer,category,difficulty,starsAwarded,
+            question,options,correctAnswer,category,difficulty,starsAwarded,image,
             isActive:isActive!==false
         })
         return res.status(201).json(quiz)
@@ -278,8 +305,8 @@ export const adminCreateQuizQuestion=async (req,res)=>{
 
 export const adminUpdateQuizQuestion=async (req,res)=>{
     try {
-        const {question,options,correctAnswer,category,difficulty,starsAwarded,isActive}=req.body
-        const update={question,options,correctAnswer,category,difficulty,starsAwarded,isActive}
+        const {question,options,correctAnswer,category,difficulty,starsAwarded,isActive,image}=req.body
+        const update={question,options,correctAnswer,category,difficulty,starsAwarded,isActive,image}
         Object.keys(update).forEach(k=>update[k]===undefined&&delete update[k])
 
         const quiz=await QuizQuestion.findByIdAndUpdate(req.params.id,update,{new:true})

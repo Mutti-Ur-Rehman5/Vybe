@@ -1,8 +1,9 @@
 import React, { useEffect, useRef } from 'react'
 import { kidsTints } from './kidsTheme'
 import { spatial, spatialTilt } from '../spatial/spatialTheme'
+import KidsImage from './KidsImage'
 
-function KidsTile({icon,label,onClick,tint="pink",variant="soft",className=""}) {
+function KidsTile({icon,image,imageAlt="",label,onClick,tint="pink",variant="soft",className=""}) {
   const t=kidsTints[tint]||kidsTints.pink
   const soft=variant==="soft"
   const spatialMode=variant==="spatial"
@@ -44,7 +45,11 @@ function KidsTile({icon,label,onClick,tint="pink",variant="soft",className=""}) 
       aria-label={label}
       className={`group w-full aspect-square cursor-pointer flex flex-col items-center justify-center gap-3 p-4 min-h-[140px] transition-all duration-300 focus:outline-none ${spatialMode?"rounded-3xl":"focus-visible:ring-4 focus-visible:ring-purple-200 rounded-3xl"} ${skin} ${className}`}
     >
-      <span className={`flex items-center justify-center text-4xl w-16 h-16 rounded-2xl ${soft||spatialMode?t.chip+" shadow-sm":""}`}>{icon}</span>
+      {image?(
+        <KidsImage src={image} alt={imageAlt} width={64} height={64} className="w-16 h-16 rounded-2xl object-cover shadow-sm" aria-hidden="true"/>
+      ):(
+        <span className={`flex items-center justify-center text-4xl w-16 h-16 rounded-2xl ${soft||spatialMode?t.chip+" shadow-sm":""}`}>{icon}</span>
+      )}
       <span className={`font-bold text-lg text-center leading-tight ${soft||spatialMode?"text-gray-800":"text-white"}`}>{label}</span>
     </div>
   )

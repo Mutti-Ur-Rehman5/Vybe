@@ -6,6 +6,16 @@ dotenv.config()
 
 const CATEGORY_ORDER = ["generalKnowledge", "science", "math", "moral", "nature", "history"]
 
+// Original local SVG artwork shipped with the frontend (no external/hotlinked assets).
+const QUIZ_IMAGES = {
+  generalKnowledge: "/kids/quiz/generalKnowledge.svg",
+  science: "/kids/quiz/science.svg",
+  math: "/kids/quiz/math.svg",
+  moral: "/kids/quiz/moral.svg",
+  nature: "/kids/quiz/nature.svg",
+  history: "/kids/quiz/history.svg"
+}
+
 // Each question: [question, [optionA, optionB, optionC, optionD], correctIndex, difficulty]
 const QUESTIONS = {
   generalKnowledge: [
@@ -187,7 +197,8 @@ async function seed() {
             correctAnswer,
             category,
             difficulty,
-            starsAwarded: difficulty === "easy" ? 1 : difficulty === "medium" ? 2 : 3
+            starsAwarded: difficulty === "easy" ? 1 : difficulty === "medium" ? 2 : 3,
+            image: QUIZ_IMAGES[category]
           }
         },
         upsert: true
@@ -198,6 +209,12 @@ async function seed() {
       const result = await QuizQuestion.bulkWrite(operations)
       inserted += result.upsertedCount
     }
+
+    // Backfill artwork on questions seeded before images existed.
+    await QuizQuestion.updateMany(
+      { category, $or: [{ image: { $exists: false } }, { image: "" }, { image: null }] },
+      { $set: { image: QUIZ_IMAGES[category] } }
+    )
   }
 
   const total = await QuizQuestion.countDocuments()

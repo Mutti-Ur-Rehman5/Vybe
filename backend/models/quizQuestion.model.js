@@ -17,6 +17,9 @@ const quizQuestionSchema=new mongoose.Schema({
         enum:["generalKnowledge","science","math","moral","nature","history"],
         default:"generalKnowledge"
     },
+    image:{
+        type:String
+    },
     difficulty:{
         type:String,
         enum:["easy","medium","hard"],

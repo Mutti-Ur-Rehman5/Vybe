@@ -23,7 +23,7 @@ export const getStories=async (req,res)=>{
     try {
         const lang = (req.query.lang && (req.query.lang === "ur" || req.query.lang === "en")) ? req.query.lang : "en"
         const [stories,profile]=await Promise.all([
-            KidStory.find({isActive:true}).select("title content translations coverImage category readingLevel starsAwarded"),
+            KidStory.find({isActive:true}).select("title content translations coverImage illustrations category readingLevel starsAwarded"),
             KidsProfile.findOne({userId:req.userId}).select("completedStories").lean()
         ])
         const readIds=new Set((profile?.completedStories||[]).map(id=>String(id)))
@@ -36,6 +36,7 @@ export const getStories=async (req,res)=>{
                 content:t.content||tEn.content||s.content,
                 moralSummary:t.moralSummary||tEn.moralSummary||"",
                 coverImage:s.coverImage,
+                illustrations:s.illustrations||[],
                 category:s.category,
                 readingLevel:s.readingLevel,
                 starsAwarded:s.starsAwarded,
@@ -238,7 +239,7 @@ export const getQuizQuestions=async (req,res)=>{
             completedAt:new Date()
         })
 
-        const safe=questions.map(q=>({_id:q._id,question:q.question,options:q.options,category:q.category,difficulty:q.difficulty}))
+        const safe=questions.map(q=>({_id:q._id,question:q.question,options:q.options,category:q.category,difficulty:q.difficulty,image:q.image}))
         return res.status(200).json({sessionId,category,questions:safe})
     } catch (error) {
         return res.status(500).json({message:`get quiz error ${error}`})

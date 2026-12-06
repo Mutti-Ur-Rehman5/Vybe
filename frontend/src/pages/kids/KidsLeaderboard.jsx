@@ -6,18 +6,14 @@ import { useSelector } from 'react-redux'
 import KidsScreen from '../../components/kids/KidsScreen'
 import KidsBackButton from '../../components/kids/KidsBackButton'
 import KidsEmptyState from '../../components/kids/KidsEmptyState'
+import KidsImage from '../../components/kids/KidsImage'
+import KidsAvatar from '../../components/kids/KidsAvatar'
+import { KIDS_IMAGES, badgeImage } from '../../components/kids/kidsImages'
 
 const RANK_BADGE = { 1: "🥇", 2: "🥈", 3: "🥉" }
 
-function Avatar({ name, avatar, size = "w-10 h-10", text = "text-lg" }) {
-  if (avatar) {
-    return <img src={avatar} alt={name} className={`${size} rounded-full object-cover`} />
-  }
-  return (
-    <div className={`${size} rounded-full bg-gradient-to-br from-purple-400 to-pink-400 flex items-center justify-center text-white ${text} font-bold`}>
-      {(name || "?")[0]?.toUpperCase()}
-    </div>
-  )
+function Avatar({ name, avatar, size = "w-10 h-10" }) {
+  return <KidsAvatar name={name} avatar={avatar} className={size} size={40}/>
 }
 
 function LeaderRow({ entry, highlight }) {
@@ -112,6 +108,13 @@ function KidsLeaderboard() {
       <KidsBackButton onClick={() => navigate("/kids")} label="Back"/>
       <h1 className='text-2xl font-bold text-purple-700 mb-1'>🏅 Leaderboard</h1>
       <p className='text-gray-500 text-lg mb-4'>See how you're doing and cheer on your friends!</p>
+      <KidsImage
+        src={KIDS_IMAGES.misc.leaderboardHero}
+        alt="A golden trophy surrounded by confetti and stars."
+        width={400}
+        height={180}
+        className='w-full h-auto rounded-3xl mb-5 ks-raised'
+      />
 
       {/* My Stats card */}
       <div className='ks-raised rounded-3xl p-5 text-white mb-6 bg-gradient-to-r from-purple-500 to-pink-500 kids-pop'>
@@ -124,9 +127,12 @@ function KidsLeaderboard() {
         </div>
         {nextBadge && (
           <div className='mt-4 bg-white/20 rounded-2xl p-3'>
-            <div className='flex justify-between items-center text-base mb-1'>
-              <span>{nextBadge.icon} Next: {nextBadge.name}</span>
-              <span>{stars}/{nextBadge.starsRequired}</span>
+            <div className='flex justify-between items-center text-base mb-1 gap-2'>
+              <span className='flex items-center gap-2'>
+                <KidsImage src={badgeImage(nextBadge.badgeId)} alt="" width={32} height={32} className='w-8 h-8 shrink-0'/>
+                <span>Next: {nextBadge.name}</span>
+              </span>
+              <span className='shrink-0'>{stars}/{nextBadge.starsRequired}</span>
             </div>
             <div className='h-2.5 bg-white/30 rounded-full overflow-hidden'>
               <div className='h-full bg-yellow-300 rounded-full transition-all' style={{ width: `${progressToNext}%` }} />

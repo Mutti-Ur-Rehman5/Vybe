@@ -12,6 +12,13 @@ const kidStorySchema=new mongoose.Schema({
     coverImage:{
         type:String
     },
+    illustrations:[
+        new mongoose.Schema({
+            url:{type:String,required:true},
+            alt:{type:String,default:""},
+            afterParagraph:{type:Number,default:0,min:0}
+        },{_id:false})
+    ],
     category:{
         type:String,
         enum:["moral","adventure","friendship","family","nature","science"],

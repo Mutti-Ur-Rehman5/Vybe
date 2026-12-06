@@ -8,14 +8,16 @@ import KidsBackButton from '../../components/kids/KidsBackButton'
 import KidsTile from '../../components/kids/KidsTile'
 import KidsPanel from '../../components/kids/KidsPanel'
 import KidsProgress from '../../components/kids/KidsProgress'
+import KidsImage from '../../components/kids/KidsImage'
+import { KIDS_IMAGES } from '../../components/kids/kidsImages'
 
 const CATEGORIES=[
-  {id:"generalKnowledge",label:"General Knowledge",icon:"🌍",tint:"blue"},
-  {id:"science",label:"Science",icon:"🔬",tint:"green"},
-  {id:"math",label:"Math",icon:"🔢",tint:"orange"},
-  {id:"moral",label:"Moral Values",icon:"💝",tint:"pink"},
-  {id:"nature",label:"Nature",icon:"🌿",tint:"emerald"},
-  {id:"history",label:"History",icon:"📜",tint:"amber"}
+  {id:"generalKnowledge",label:"General Knowledge",icon:"🌍",image:KIDS_IMAGES.quiz.generalKnowledge,tint:"blue"},
+  {id:"science",label:"Science",icon:"🔬",image:KIDS_IMAGES.quiz.science,tint:"green"},
+  {id:"math",label:"Math",icon:"🔢",image:KIDS_IMAGES.quiz.math,tint:"orange"},
+  {id:"moral",label:"Moral Values",icon:"💝",image:KIDS_IMAGES.quiz.moral,tint:"pink"},
+  {id:"nature",label:"Nature",icon:"🌿",image:KIDS_IMAGES.quiz.nature,tint:"emerald"},
+  {id:"history",label:"History",icon:"📜",image:KIDS_IMAGES.quiz.history,tint:"amber"}
 ]
 
 function KidsQuiz() {
@@ -85,7 +87,7 @@ function KidsQuiz() {
         <h1 className='text-2xl font-bold text-purple-700 mb-6'>🧠 Choose a Quiz</h1>
         <div className='grid grid-cols-2 gap-3'>
           {CATEGORIES.map((cat)=>(
-            <KidsTile key={cat.id} icon={cat.icon} label={cat.label} tint={cat.tint} variant="spatial" onClick={()=>handleSelectCategory(cat)}/>
+            <KidsTile key={cat.id} icon={cat.icon} image={cat.image} label={cat.label} tint={cat.tint} variant="spatial" onClick={()=>handleSelectCategory(cat)}/>
           ))}
         </div>
         {loading&&(
@@ -150,6 +152,13 @@ function KidsQuiz() {
       </div>
 
       <KidsPanel level="raised" solid className='p-5 sm:p-6 mb-6'>
+        <KidsImage
+          src={q?.image||KIDS_IMAGES.quiz[q?.category]}
+          alt={category?.label ? `${category.label} quiz illustration` : "Quiz illustration"}
+          width={128}
+          height={128}
+          className='w-24 h-24 mx-auto rounded-3xl mb-4 shadow-sm'
+        />
         <p className='text-xl font-bold text-gray-800 mb-6'>{q?.question}</p>
         <div className='space-y-3'>
           {q?.options.map((opt,index)=>(
