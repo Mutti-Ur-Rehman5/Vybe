@@ -47,8 +47,14 @@ import AdminOtpAudit from './pages/admin/AdminOtpAudit'
 import AdminUsers from './pages/admin/AdminUsers'
 import AdminAdultContent from './pages/admin/AdminAdultContent'
 import AdminAnalytics from './pages/admin/AdminAnalytics'
+import ParentLogin from './pages/parent/ParentLogin'
+import ParentRegister from './pages/parent/ParentRegister'
+import ParentForgotPassword from './pages/parent/ParentForgotPassword'
+import ParentDashboard from './pages/parent/ParentDashboard'
 import { appendNotification } from './redux/userSlice'
 import { getToken } from './auth'
+// Shared API base URL. Kept here because every page already imports it from App.
+// eslint-disable-next-line react-refresh/only-export-components
 export const serverUrl = import.meta.env.VITE_SERVER_URL || "http://localhost:8000"
 function App() {
    getCurrentUser()
@@ -100,6 +106,11 @@ function App() {
         <Route path='/kids-signup' element={!userData?<KidsSignup/>:(userData.role==="CHILD"?<Navigate to={"/kids"}/>:<Navigate to={"/"}/>)}/>
         <Route path='/kids/login' element={<Navigate to={"/signin"} replace/>}/>
         <Route path='/admin/login' element={<Navigate to={"/signin"} replace/>}/>
+        {/* Parent Portal routes (separate from Adult/Kid/Admin sessions) */}
+        <Route path='/parent/login' element={<ParentLogin/>}/>
+        <Route path='/parent/register' element={<ParentRegister/>}/>
+        <Route path='/parent/forgot-password' element={<ParentForgotPassword/>}/>
+        <Route path='/parent' element={<ParentDashboard/>}/>
         <Route path='/otp-verify' element={userData?<OtpEntryScreen/>:<Navigate to={"/signin"}/>}/>
       <Route path='/profile/:userName' element={userData?<Profile/>:<Navigate to={"/signin"}/>}/>
       <Route path='/story/:userName' element={userData?<Story/>:<Navigate to={"/signin"}/>}/>

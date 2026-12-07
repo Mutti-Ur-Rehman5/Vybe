@@ -21,6 +21,11 @@ const isAuth=async (req,res,next)=>{
             return res.status(401).json({message:"Session expired. Please sign in again."})
         }
 
+        // Parent portal tokens must never be accepted on user routes.
+        if(verifyToken?.role==="PARENT" || verifyToken?.purpose==="parent_access" || verifyToken?.purpose==="parent_refresh"){
+            return res.status(403).json({message:"Access denied"})
+        }
+
         req.userId=verifyToken.userId
 
         const user=await User.findById(req.userId).select("isActive role tokenVersion")

@@ -164,7 +164,7 @@ function KidsSignup() {
                 onChange={(e)=>setParentEmail(e.target.value)}
               />
             </div>
-            <p className='min-h-[20px] mt-1 px-3 text-xs leading-5 text-gray-500'>Used only to ask your parent before switching to Adult Mode</p>
+            <p className='min-h-[20px] mt-1 px-3 text-xs leading-5 text-gray-500'>Your parent can log in with this email to manage your learning</p>
           </div>
 
           {/* DATE OF BIRTH */}

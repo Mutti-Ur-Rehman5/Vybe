@@ -6,6 +6,7 @@ import loopSlice from "./loopSlice"
 import messageSlice from "./messageSlice"
 import socketSlice from "./socketSlice"
 import modeSlice from "./modeSlice"
+import parentSlice from "./parentSlice"
 const store = configureStore({
     reducer: {
         user: userSlice,
@@ -14,7 +15,8 @@ const store = configureStore({
         loop: loopSlice,
         message:messageSlice,
         socket:socketSlice,
-        mode:modeSlice
+        mode:modeSlice,
+        parent:parentSlice
     }
 })
 

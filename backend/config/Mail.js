@@ -88,4 +88,30 @@ await transporter.sendMail({
 }
 }
 
-export { sendMail as default, sendOtpEmail, safeErr }
+// Parent Portal setup code. Separate wording from the password-reset mail so
+// recipients can tell why they got it, while keeping all secrets server-side.
+const sendParentSetupEmail=async (to,otpCode,expiryMinutes=10)=>{
+  try {
+    await transporter.sendMail({
+      from:`${process.env.EMAIL}`,
+      to,
+      subject: "Set up your Flocksy Parent Portal account",
+      html:`
+        <div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:20px">
+          <h2 style="color:#6b21a8;margin-bottom:8px">Parent Portal setup</h2>
+          <p style="color:#374151;margin-top:0">Use this code to verify that this email belongs to you, then set your password:</p>
+          <div style="background:#f3f4f6;border-radius:12px;padding:20px;text-align:center;margin:20px 0">
+            <p style="font-size:36px;font-weight:700;letter-spacing:10px;margin:0;color:#111827">${otpCode}</p>
+          </div>
+          <p style="color:#374151">This code expires in <b>${expiryMinutes} minutes</b>.</p>
+          <p style="color:#6b7280;font-size:12px;margin-top:20px">If you did not request this, you can ignore this email.</p>
+        </div>
+      `
+    })
+  } catch (error) {
+    logNodemailerFailure("sendParentSetupEmail", error)
+    throw error
+  }
+}
+
+export { sendMail as default, sendOtpEmail, sendParentSetupEmail, safeErr }

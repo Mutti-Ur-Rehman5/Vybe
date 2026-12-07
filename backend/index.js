@@ -16,6 +16,7 @@ import adminRouter from "./routes/admin.routes.js";
 import adminAuthRouter from "./routes/adminAuth.routes.js";
 import adminManagementRouter from "./routes/adminManagement.routes.js";
 import adultRouter from "./routes/adult.routes.js";
+import parentRouter from "./routes/parent.routes.js";
 import { app, server } from "./socket.js";
 import { validateEnv, getClientOrigins, isProduction } from "./config/env.js";
 import rateLimit from "./middlewares/rateLimit.js";
@@ -89,6 +90,7 @@ app.use("/api/admin", adminRouter);
 app.use("/api/admin/auth", adminAuthRouter);
 app.use("/api/admin/mgmt", adminManagementRouter);
 app.use("/api/adult", adultRouter);
+app.use("/api/parent", parentRouter);
 
 // 404 for unknown API routes. Never return HTML/SPA content from the API.
 app.use("/api", (req, res) => {

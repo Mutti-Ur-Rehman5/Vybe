@@ -116,6 +116,13 @@ function SignIn() {
               Kids Sign Up
             </span>
           </p>
+
+          <p className='text-gray-500 text-sm'>
+            A parent managing your child&apos;s learning?
+            <span className='text-purple-600 cursor-pointer ml-1 hover:underline font-semibold' onClick={()=>navigate("/parent/login")}>
+              Parent Login
+            </span>
+          </p>
         </div>
 
         
