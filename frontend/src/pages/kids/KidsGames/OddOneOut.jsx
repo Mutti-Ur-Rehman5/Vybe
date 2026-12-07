@@ -6,6 +6,7 @@ import KidsButton from '../../../components/kids/KidsButton'
 import KidsPanel from '../../../components/kids/KidsPanel'
 import GameResult from './GameResult'
 import GameBanner from './GameBanner'
+import KidsSourceBadge from '../../../components/kids/KidsSourceBadge'
 import { startGame, submitGame } from './gameApi'
 
 function OddOneOut() {
@@ -54,6 +55,7 @@ function OddOneOut() {
     <KidsScreen tint="pink">
       <KidsBackButton onClick={() => navigate("/kids/games")} label="Back"/>
       <GameBanner game="odd-one-out"/>
+      {round?.fromParent&&<div className='mb-3'><KidsSourceBadge/></div>}
       <KidsPanel className='flex items-center justify-between px-4 py-2 mb-4'>
         <span className='text-base font-bold text-gray-600'>Round {Math.min(index + 1, totalRounds)}/{totalRounds}</span>
         <span className='text-base font-bold text-pink-600'>Answered {answers.length}</span>

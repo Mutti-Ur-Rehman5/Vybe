@@ -12,6 +12,7 @@ import uploadOnCloudinary from "../config/cloudinary.js"
 import { buildSystemPrompt, callGemini, postFilter, filterUserInput } from "../services/flockchat.service.js"
 import { BADGE_THRESHOLDS, updateBadges, awardStars } from "../services/rewards.service.js"
 import { startGame, submitGame, normalizeDifficulty } from "../services/games.service.js"
+import { visibilityForChild, contentSource } from "../models/contentOwnership.js"
 
 const STORY_MIN_READ_SECONDS=Math.max(0,parseInt(process.env.STORY_MIN_READ_SECONDS||"60",10)||60)
 const STORY_READ_TOLERANCE_SECONDS=5
@@ -23,7 +24,7 @@ export const getStories=async (req,res)=>{
     try {
         const lang = (req.query.lang && (req.query.lang === "ur" || req.query.lang === "en")) ? req.query.lang : "en"
         const [stories,profile]=await Promise.all([
-            KidStory.find({isActive:true}).select("title content translations coverImage illustrations category readingLevel starsAwarded"),
+            KidStory.find(visibilityForChild(req.userId)).select("title content translations coverImage illustrations category readingLevel starsAwarded ownerType"),
             KidsProfile.findOne({userId:req.userId}).select("completedStories").lean()
         ])
         const readIds=new Set((profile?.completedStories||[]).map(id=>String(id)))
@@ -40,6 +41,8 @@ export const getStories=async (req,res)=>{
                 category:s.category,
                 readingLevel:s.readingLevel,
                 starsAwarded:s.starsAwarded,
+                source:contentSource(s),
+                fromParent:s.ownerType==="PARENT",
                 isRead:readIds.has(String(s._id))
             }
         })
@@ -52,8 +55,8 @@ export const getStories=async (req,res)=>{
 export const getStory=async (req,res)=>{
     try {
         const lang = (req.query.lang && (req.query.lang === "ur" || req.query.lang === "en")) ? req.query.lang : "en"
-        const story=await KidStory.findById(req.params.id)
-        if(!story||!story.isActive){
+        const story=await KidStory.findOne(visibilityForChild(req.userId, {_id:req.params.id}))
+        if(!story){
             return res.status(404).json({message:"story not found"})
         }
         const profile=await KidsProfile.findOne({userId:req.userId}).select("completedStories").lean()
@@ -64,6 +67,8 @@ export const getStory=async (req,res)=>{
         result.title=t.title||tEn.title||story.title
         result.content=t.content||tEn.content||story.content
         result.moralSummary=t.moralSummary||tEn.moralSummary||""
+        result.source=contentSource(story)
+        result.fromParent=story.ownerType==="PARENT"
         result.isRead=readIds.has(String(story._id))
         return res.status(200).json(result)
     } catch (error) {
@@ -73,7 +78,7 @@ export const getStory=async (req,res)=>{
 
 export const startStoryRead=async (req,res)=>{
     try {
-        const story=await KidStory.findOne({_id:req.params.id,isActive:true}).select("_id")
+        const story=await KidStory.findOne(visibilityForChild(req.userId, {_id:req.params.id})).select("_id")
         if(!story){
             return res.status(404).json({message:"story not found"})
         }
@@ -101,7 +106,7 @@ export const startStoryRead=async (req,res)=>{
 
 export const markStoryRead=async (req,res)=>{
     try {
-        const story=await KidStory.findOne({_id:req.params.id,isActive:true})
+        const story=await KidStory.findOne(visibilityForChild(req.userId, {_id:req.params.id}))
         if(!story){
             return res.status(404).json({message:"story not found"})
         }
@@ -216,7 +221,7 @@ const pickQuizQuestionIds=async (childId,category,activeIds)=>{
 export const getQuizQuestions=async (req,res)=>{
     try {
         const {category}=req.params
-        const activeQuestions=await QuizQuestion.find({category,isActive:{$ne:false}}).lean()
+        const activeQuestions=await QuizQuestion.find(visibilityForChild(req.userId, {category})).lean()
         if(activeQuestions.length===0){
             return res.status(200).json({sessionId:null,category,questions:[]})
         }
@@ -239,7 +244,7 @@ export const getQuizQuestions=async (req,res)=>{
             completedAt:new Date()
         })
 
-        const safe=questions.map(q=>({_id:q._id,question:q.question,options:q.options,category:q.category,difficulty:q.difficulty,image:q.image}))
+        const safe=questions.map(q=>({_id:q._id,question:q.question,options:q.options,category:q.category,difficulty:q.difficulty,image:q.image,source:contentSource(q),fromParent:q.ownerType==="PARENT"}))
         return res.status(200).json({sessionId,category,questions:safe})
     } catch (error) {
         return res.status(500).json({message:`get quiz error ${error}`})

@@ -7,6 +7,7 @@ import OddOneOut from "../models/oddOneOut.model.js"
 import PatternFinder from "../models/patternFinder.model.js"
 import MemoryMatch from "../models/memoryMatch.model.js"
 import { awardStars } from "./rewards.service.js"
+import { visibilityForChild } from "../models/contentOwnership.js"
 
 export const MAX_STAR_PLAYS_PER_GAME_PER_DAY=10
 export const GAME_ROUNDS=5
@@ -154,8 +155,8 @@ export const normalizeDifficulty=(value)=>{
 
 // ==================== Content builders ====================
 
-const buildAnimal=async (difficulty)=>{
-    let pool=await AnimalGame.find(difficulty?{isActive:true}:{isActive:true}).select("name emoji fact").lean()
+const buildAnimal=async (difficulty,childId)=>{
+    let pool=await AnimalGame.find(visibilityForChild(childId)).select("name emoji fact ownerType").lean()
     if(pool.length<4) pool=ANIMALS_FALLBACK
     const rounds=sampleN(pool,GAME_ROUNDS)
     const allNames=pool.map(a=>a.name)
@@ -164,27 +165,27 @@ const buildAnimal=async (difficulty)=>{
         answers.push(a.name)
         const distractors=sampleN(allNames.filter(n=>n!==a.name),3)
         const options=shuffle([a.name,...distractors])
-        return {emoji:a.emoji,options}
+        return {emoji:a.emoji,options,source:a.ownerType==="PARENT"?"PARENT":"ADMIN",fromParent:a.ownerType==="PARENT"}
     })
     return {rounds:publicRounds,answers,total:publicRounds.length,reviews:rounds.map(a=>a.fact)}
 }
 
-const buildTrueFalse=async ()=>{
-    let pool=await TrueFalseQuestion.find({isActive:true}).select("statement isTrue").lean()
+const buildTrueFalse=async (difficulty,childId)=>{
+    let pool=await TrueFalseQuestion.find(visibilityForChild(childId)).select("statement isTrue ownerType").lean()
     if(pool.length<4) pool=TRUE_FALSE_FALLBACK
     const rounds=sampleN(pool,GAME_ROUNDS)
     const answers=rounds.map(r=>r.isTrue)
-    return {rounds:rounds.map(r=>({statement:r.statement})),answers,total:rounds.length}
+    return {rounds:rounds.map(r=>({statement:r.statement,source:r.ownerType==="PARENT"?"PARENT":"ADMIN",fromParent:r.ownerType==="PARENT"})),answers,total:rounds.length}
 }
 
-const buildWordScramble=async (difficulty)=>{
-    let pool=await WordScramble.find({isActive:true}).select("word hint difficulty").lean()
+const buildWordScramble=async (difficulty,childId)=>{
+    let pool=await WordScramble.find(visibilityForChild(childId)).select("word hint difficulty ownerType").lean()
     if(difficulty) pool=pool.filter(w=>w.difficulty===difficulty)
     if(pool.length<3) pool=WORDS_FALLBACK
     const rounds=sampleN(pool,GAME_ROUNDS)
     const answers=rounds.map(r=>r.word.toUpperCase())
     return {
-        rounds:rounds.map(r=>({scrambled:scrambleWord(r.word),hint:r.hint||"",length:r.word.length})),
+        rounds:rounds.map(r=>({scrambled:scrambleWord(r.word),hint:r.hint||"",length:r.word.length,source:r.ownerType==="PARENT"?"PARENT":"ADMIN",fromParent:r.ownerType==="PARENT"})),
         answers,
         total:rounds.length
     }
@@ -213,13 +214,13 @@ const buildQuickMath=async (difficulty)=>{
         else if(op==="-"){ if(b>a) [a,b]=[b,a]; answer=a-b }
         else answer=a*b
         answers.push(answer)
-        rounds.push({question:`${a} ${op} ${b}`,options:mathOptions(answer)})
+        rounds.push({question:`${a} ${op} ${b}`,options:mathOptions(answer),source:"ADMIN",fromParent:false})
     }
     return {rounds,answers,total:rounds.length}
 }
 
-const buildOddOneOut=async (difficulty)=>{
-    let pool=await OddOneOut.find({isActive:true}).select("items oddIndex explanation difficulty").lean()
+const buildOddOneOut=async (difficulty,childId)=>{
+    let pool=await OddOneOut.find(visibilityForChild(childId)).select("items oddIndex explanation difficulty ownerType").lean()
     if(difficulty) pool=pool.filter(o=>o.difficulty===difficulty)
     if(pool.length<3) pool=ODD_FALLBACK
     const picked=sampleN(pool,GAME_ROUNDS)
@@ -228,33 +229,33 @@ const buildOddOneOut=async (difficulty)=>{
         const oddItem=o.items[o.oddIndex]
         const shuffled=shuffle(o.items)
         answers.push(shuffled.indexOf(oddItem))
-        return {items:shuffled}
+        return {items:shuffled,source:o.ownerType==="PARENT"?"PARENT":"ADMIN",fromParent:o.ownerType==="PARENT"}
     })
     return {rounds,answers,total:rounds.length,reviews:picked.map(o=>o.explanation)}
 }
 
-const buildPatternFinder=async (difficulty)=>{
-    let pool=await PatternFinder.find({isActive:true}).select("sequence answer options difficulty").lean()
+const buildPatternFinder=async (difficulty,childId)=>{
+    let pool=await PatternFinder.find(visibilityForChild(childId)).select("sequence answer options difficulty ownerType").lean()
     if(difficulty) pool=pool.filter(p=>p.difficulty===difficulty)
     if(pool.length<3) pool=PATTERN_FALLBACK
     const picked=sampleN(pool,GAME_ROUNDS)
     const answers=picked.map(p=>p.answer)
     return {
-        rounds:picked.map(p=>({sequence:p.sequence,options:shuffle(p.options)})),
+        rounds:picked.map(p=>({sequence:p.sequence,options:shuffle(p.options),source:p.ownerType==="PARENT"?"PARENT":"ADMIN",fromParent:p.ownerType==="PARENT"})),
         answers,
         total:picked.length
     }
 }
 
-const buildMemoryMatch=async (difficulty)=>{
-    let pool=await MemoryMatch.find({isActive:true}).select("name cards difficulty").lean()
+const buildMemoryMatch=async (difficulty,childId)=>{
+    let pool=await MemoryMatch.find(visibilityForChild(childId)).select("name cards difficulty ownerType").lean()
     if(difficulty) pool=pool.filter(m=>m.difficulty===difficulty)
     if(pool.length===0) pool=MEMORY_FALLBACK
     const picked=sampleN(pool,1)[0]
     const board=shuffle(picked.cards.flatMap(c=>[c,c]))
     const pairCount=picked.cards.length
     return {
-        rounds:[{pairCount,cards:board.length}],
+        rounds:[{pairCount,cards:board.length,source:picked.ownerType==="PARENT"?"PARENT":"ADMIN",fromParent:picked.ownerType==="PARENT"}],
         board,
         answers:null,
         total:pairCount
@@ -346,7 +347,7 @@ export const startGame=async (gameType,userId,difficulty)=>{
         throw err
     }
 
-    const content=await builder(difficulty||null)
+    const content=await builder(difficulty||null,userId)
     const sessionId=crypto.randomUUID()
 
     await QuizResult.create({

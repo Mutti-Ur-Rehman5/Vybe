@@ -9,6 +9,7 @@ import KidsTile from '../../components/kids/KidsTile'
 import KidsPanel from '../../components/kids/KidsPanel'
 import KidsProgress from '../../components/kids/KidsProgress'
 import KidsImage from '../../components/kids/KidsImage'
+import KidsSourceBadge from '../../components/kids/KidsSourceBadge'
 import { KIDS_IMAGES } from '../../components/kids/kidsImages'
 
 const CATEGORIES=[
@@ -152,6 +153,7 @@ function KidsQuiz() {
       </div>
 
       <KidsPanel level="raised" solid className='p-5 sm:p-6 mb-6'>
+        {q?.fromParent&&<div className='mb-3'><KidsSourceBadge/></div>}
         <KidsImage
           src={q?.image||KIDS_IMAGES.quiz[q?.category]}
           alt={category?.label ? `${category.label} quiz illustration` : "Quiz illustration"}

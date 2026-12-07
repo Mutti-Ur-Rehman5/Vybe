@@ -10,6 +10,7 @@ import KidsPanel from '../../components/kids/KidsPanel'
 import KidsProgress from '../../components/kids/KidsProgress'
 import KidsImage from '../../components/kids/KidsImage'
 import LanguageToggle from '../../components/kids/KidsLanguage'
+import KidsSourceBadge from '../../components/kids/KidsSourceBadge'
 import { useKidsLanguage } from '../../components/kids/kidsLanguageContext'
 
 const DEFAULT_MIN_READ_SECONDS = 60
@@ -134,6 +135,7 @@ function KidsStoryReader() {
         <div className='flex items-center gap-2 mb-2'>
           <span className={`bg-purple-100 text-purple-600 text-base font-semibold px-3 py-1 rounded-full ${isUr?"urdu-font":""}`}>{selectedStory.category}</span>
           <span className={`bg-blue-100 text-blue-600 text-base font-semibold px-3 py-1 rounded-full ${isUr?"urdu-font":""}`}>{selectedStory.readingLevel}</span>
+          {selectedStory.fromParent&&<KidsSourceBadge/>}
           {alreadyRead&&<span className='bg-green-100 text-green-700 text-base font-semibold px-3 py-1 rounded-full'>Read ✅</span>}
         </div>
 
@@ -235,6 +237,7 @@ function KidsStoryReader() {
                 <div className='flex gap-2 mt-1 items-center flex-wrap'>
                   <span className='text-base bg-purple-100 text-purple-600 px-2 py-0.5 rounded-full'>{story.category}</span>
                   <span className='text-base text-amber-500 font-semibold'>⭐ {story.starsAwarded}</span>
+                  {story.fromParent&&<KidsSourceBadge/>}
                   {story.isRead&&<span className='text-base bg-green-100 text-green-700 px-2 py-0.5 rounded-full font-semibold'>Read ✅</span>}
                 </div>
               </div>

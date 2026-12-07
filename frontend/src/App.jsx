@@ -54,6 +54,7 @@ import ParentDashboard from './pages/parent/ParentDashboard'
 import ParentChildren from './pages/parent/ParentChildren'
 import ParentChildProgress from './pages/parent/ParentChildProgress'
 import ParentSafety from './pages/parent/ParentSafety'
+import ParentContent from './pages/parent/ParentContent'
 import { appendNotification } from './redux/userSlice'
 import { getToken } from './auth'
 // Shared API base URL. Kept here because every page already imports it from App.
@@ -116,6 +117,7 @@ function App() {
         <Route path='/parent' element={<ParentDashboard/>}/>
         <Route path='/parent/children' element={<ParentChildren/>}/>
         <Route path='/parent/children/:childId' element={<ParentChildProgress/>}/>
+        <Route path='/parent/content' element={<ParentContent/>}/>
         <Route path='/parent/safety' element={<ParentSafety/>}/>
         <Route path='/otp-verify' element={userData?<OtpEntryScreen/>:<Navigate to={"/signin"}/>}/>
       <Route path='/profile/:userName' element={userData?<Profile/>:<Navigate to={"/signin"}/>}/>

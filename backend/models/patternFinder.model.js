@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { contentOwnershipFields, addContentOwnershipIndexes } from "./contentOwnership.js";
 
 const patternFinderSchema=new mongoose.Schema({
     sequence:{
@@ -34,12 +35,14 @@ const patternFinderSchema=new mongoose.Schema({
     isActive:{
         type:Boolean,
         default:true
-    }
+    },
+    ...contentOwnershipFields()
 },{timestamps:true})
 
 patternFinderSchema.index({ isActive: 1 })
 patternFinderSchema.index({ category: 1 })
 patternFinderSchema.index({ difficulty: 1 })
+addContentOwnershipIndexes(patternFinderSchema)
 
 const PatternFinder=mongoose.model("PatternFinder",patternFinderSchema)
 export default PatternFinder

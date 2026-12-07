@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { contentOwnershipFields, addContentOwnershipIndexes } from "./contentOwnership.js";
 
 const kidStorySchema=new mongoose.Schema({
     title:{
@@ -51,11 +52,13 @@ const kidStorySchema=new mongoose.Schema({
             }
         },{_id:false}),
         default:{}
-    }
+    },
+    ...contentOwnershipFields()
 },{timestamps:true})
 
 kidStorySchema.index({ category: 1 })
 kidStorySchema.index({ isActive: 1 })
+addContentOwnershipIndexes(kidStorySchema)
 
 const KidStory=mongoose.model("KidStory",kidStorySchema)
 export default KidStory

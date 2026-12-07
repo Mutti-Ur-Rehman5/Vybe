@@ -5,6 +5,7 @@ import KidsBackButton from '../../../components/kids/KidsBackButton'
 import KidsPanel from '../../../components/kids/KidsPanel'
 import GameResult from './GameResult'
 import GameBanner from './GameBanner'
+import KidsSourceBadge from '../../../components/kids/KidsSourceBadge'
 import { startGame, submitGame } from './gameApi'
 
 function MemoryMatch() {
@@ -78,6 +79,7 @@ function MemoryMatch() {
     <KidsScreen tint="purple">
       <KidsBackButton onClick={() => navigate("/kids/games")} label="Back"/>
       <GameBanner game="memory-match"/>
+      {session?.rounds?.[0]?.fromParent&&<div className='mb-3'><KidsSourceBadge/></div>}
       <KidsPanel className='flex items-center justify-between px-4 py-2 mb-4'>
         <span className='text-base font-bold text-gray-600'>Memory Match</span>
         <span className='text-base font-bold text-purple-600'>Pairs {pairs.length}/{pairCount||"?"}</span>

@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { contentOwnershipFields, addContentOwnershipIndexes } from "./contentOwnership.js";
 
 const quizQuestionSchema=new mongoose.Schema({
     question:{
@@ -32,12 +33,14 @@ const quizQuestionSchema=new mongoose.Schema({
     isActive:{
         type:Boolean,
         default:true
-    }
+    },
+    ...contentOwnershipFields()
 },{timestamps:true})
 
 quizQuestionSchema.index({ category: 1 })
 quizQuestionSchema.index({ category: 1, isActive: 1 })
 quizQuestionSchema.index({ difficulty: 1 })
+addContentOwnershipIndexes(quizQuestionSchema)
 
 const QuizQuestion=mongoose.model("QuizQuestion",quizQuestionSchema)
 export default QuizQuestion

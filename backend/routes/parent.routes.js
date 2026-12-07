@@ -1,4 +1,5 @@
 ﻿import express from "express"
+import multer from "multer"
 import rateLimit, { normalizeKeyPart } from "../middlewares/rateLimit.js"
 import isParentAuth from "../middlewares/isParentAuth.js"
 import {
@@ -23,6 +24,17 @@ import {
   getChildConnections,
   reportChildSafety
 } from "../controllers/parent.controllers.js"
+import {
+  getParentContent,
+  createParentContent,
+  updateParentContent,
+  deleteParentContent,
+  toggleParentContent,
+  getParentBundles,
+  createParentBundle,
+  updateParentBundle,
+  deleteParentBundle
+} from "../controllers/parentContent.controllers.js"
 
 const parentRouter = express.Router()
 
@@ -73,5 +85,40 @@ parentRouter.post("/children/:childId/report", portalLimit, isParentAuth, report
 parentRouter.get("/otp/pending", portalLimit, isParentAuth, getParentPendingOtp)
 parentRouter.post("/otp/:id/approve", portalLimit, isParentAuth, approveParentOtp)
 parentRouter.post("/otp/:id/deny", portalLimit, isParentAuth, denyParentOtp)
+
+// Parent-created learning content. Files pass the same MIME/size checks as other
+// uploads; text is moderated before anything becomes visible to a child.
+const contentUpload = multer({
+  dest: "./public",
+  limits: { fileSize: 5 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    if (/^image\//.test(file.mimetype)) return cb(null, true)
+    return cb(null, false)
+  }
+})
+const uploadContent = (req, res, next) => {
+  contentUpload.fields([
+    { name: "coverImage", maxCount: 1 },
+    { name: "image", maxCount: 1 },
+    { name: "illustrations", maxCount: 4 }
+  ])(req, res, (error) => {
+    if (!error) return next()
+    if (error.code === "LIMIT_FILE_SIZE") {
+      return res.status(400).json({ message: "Images must be 5MB or smaller" })
+    }
+    return res.status(400).json({ message: "Only image uploads are allowed" })
+  })
+}
+
+parentRouter.get("/content/bundles", portalLimit, isParentAuth, getParentBundles)
+parentRouter.post("/content/bundles", portalLimit, isParentAuth, createParentBundle)
+parentRouter.put("/content/bundles/:id", portalLimit, isParentAuth, updateParentBundle)
+parentRouter.delete("/content/bundles/:id", portalLimit, isParentAuth, deleteParentBundle)
+
+parentRouter.get("/content/:type", portalLimit, isParentAuth, getParentContent)
+parentRouter.post("/content/:type", portalLimit, isParentAuth, uploadContent, createParentContent)
+parentRouter.put("/content/:type/:id", portalLimit, isParentAuth, uploadContent, updateParentContent)
+parentRouter.delete("/content/:type/:id", portalLimit, isParentAuth, deleteParentContent)
+parentRouter.post("/content/:type/:id/toggle", portalLimit, isParentAuth, toggleParentContent)
 
 export default parentRouter

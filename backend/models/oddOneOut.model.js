@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { contentOwnershipFields, addContentOwnershipIndexes } from "./contentOwnership.js";
 
 const oddOneOutSchema=new mongoose.Schema({
     items:{
@@ -30,12 +31,14 @@ const oddOneOutSchema=new mongoose.Schema({
     isActive:{
         type:Boolean,
         default:true
-    }
+    },
+    ...contentOwnershipFields()
 },{timestamps:true})
 
 oddOneOutSchema.index({ isActive: 1 })
 oddOneOutSchema.index({ category: 1 })
 oddOneOutSchema.index({ difficulty: 1 })
+addContentOwnershipIndexes(oddOneOutSchema)
 
 const OddOneOut=mongoose.model("OddOneOut",oddOneOutSchema)
 export default OddOneOut

@@ -7,6 +7,7 @@ import KidsPanel from '../../../components/kids/KidsPanel'
 import KidsInput from '../../../components/kids/KidsInput'
 import GameResult from './GameResult'
 import GameBanner from './GameBanner'
+import KidsSourceBadge from '../../../components/kids/KidsSourceBadge'
 import { startGame, submitGame } from './gameApi'
 
 function WordScramble() {
@@ -63,6 +64,7 @@ function WordScramble() {
     <KidsScreen tint="orange">
       <KidsBackButton onClick={() => navigate("/kids/games")} label="Back"/>
       <GameBanner game="word-scramble"/>
+      {round?.fromParent&&<div className='mb-3'><KidsSourceBadge/></div>}
       <KidsPanel className='flex items-center justify-between px-4 py-2 mb-4'>
         <span className='text-base font-bold text-gray-600'>Round {Math.min(index + 1, totalRounds)}/{totalRounds}</span>
         <span className='text-base font-bold text-orange-600'>Answered {answers.length}</span>
