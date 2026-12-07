@@ -2,14 +2,16 @@ import React, { useEffect, useState } from "react"
 import axios from "axios"
 import { Navigate, useLocation, useNavigate } from "react-router-dom"
 import { useDispatch, useSelector } from "react-redux"
-import { IoGrid, IoLogOut, IoMenu, IoClose, IoPeople } from "react-icons/io5"
+import { IoGrid, IoLogOut, IoMenu, IoClose, IoPeople, IoShieldCheckmark } from "react-icons/io5"
 import SpatialBackground from "../spatial/SpatialBackground"
 import { serverUrl } from "../../App"
 import { getParentToken, clearParentToken } from "../../parentAuth"
 import { setParentData } from "../../redux/parentSlice"
 
 const NAV = [
-  { label: "Dashboard", path: "/parent", icon: IoGrid }
+  { label: "Dashboard", path: "/parent", icon: IoGrid },
+  { label: "My Children", path: "/parent/children", icon: IoPeople },
+  { label: "Approvals & Safety", path: "/parent/safety", icon: IoShieldCheckmark }
 ]
 
 function Brand() {

@@ -13,6 +13,16 @@ import {
   verifyParentPasswordReset,
   resetParentPassword
 } from "../controllers/parentAuth.controllers.js"
+import {
+  getParentChildren,
+  getChildProgress,
+  getParentPendingOtp,
+  approveParentOtp,
+  denyParentOtp,
+  getChildChatHistory,
+  getChildConnections,
+  reportChildSafety
+} from "../controllers/parent.controllers.js"
 
 const parentRouter = express.Router()
 
@@ -49,5 +59,19 @@ parentRouter.post("/auth/refresh", refreshParentSession)
 parentRouter.post("/auth/forgot-password", resetIpLimit, resetIdLimit, sendParentPasswordReset)
 parentRouter.post("/auth/verify-reset", resetIpLimit, resetIdLimit, verifyParentPasswordReset)
 parentRouter.post("/auth/reset-password", resetIpLimit, resetIdLimit, resetParentPassword)
+
+// Authenticated Parent Portal data routes. Ownership is re-checked inside every
+// controller from the parent's linked email, never trusted from the client.
+const portalLimit = rateLimit({ windowMs: 15 * 60 * 1000, max: 600, bucket: "parent-portal" })
+
+parentRouter.get("/children", portalLimit, isParentAuth, getParentChildren)
+parentRouter.get("/children/:childId", portalLimit, isParentAuth, getChildProgress)
+parentRouter.get("/children/:childId/chat", portalLimit, isParentAuth, getChildChatHistory)
+parentRouter.get("/children/:childId/connections", portalLimit, isParentAuth, getChildConnections)
+parentRouter.post("/children/:childId/report", portalLimit, isParentAuth, reportChildSafety)
+
+parentRouter.get("/otp/pending", portalLimit, isParentAuth, getParentPendingOtp)
+parentRouter.post("/otp/:id/approve", portalLimit, isParentAuth, approveParentOtp)
+parentRouter.post("/otp/:id/deny", portalLimit, isParentAuth, denyParentOtp)
 
 export default parentRouter
