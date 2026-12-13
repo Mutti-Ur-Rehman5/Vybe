@@ -49,7 +49,7 @@ import AdminAdultContent from './pages/admin/AdminAdultContent'
 import AdminAnalytics from './pages/admin/AdminAnalytics'
 import { appendNotification } from './redux/userSlice'
 import { getToken } from './auth'
-export const serverUrl = import.meta.env.VITE_SERVER_URL || "http://localhost:8000"
+export const serverUrl = import.meta.env.VITE_SERVER_URL || window.location.origin
 function App() {
    getCurrentUser()
    getSuggestedUsers()

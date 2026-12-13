@@ -1,0 +1,28 @@
+services:
+  backend:
+    image: vybe-backend:v1
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: vybe-docker-backend
+    env_file:
+      - ./backend/.env
+    environment:
+      NODE_ENV: production
+      PORT: 8000
+      CLIENT_URL: "http://13.236.160.253:18080,http://13.236.160.253,http://localhost:18080"
+    ports:
+      - "127.0.0.1:18000:8000"
+    restart: unless-stopped
+
+  frontend:
+    image: vybe-frontend:v1
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_SERVER_URL: ""
+    container_name: vybe-docker-frontend
+    ports:
+      - "127.0.0.1:18080:80"
+    restart: unless-stopped
