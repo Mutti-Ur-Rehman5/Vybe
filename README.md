@@ -46,3 +46,4 @@ frontend/   React SPA (Vite, port 5173)
 ## Notes
 
 - `backend/.env` is git-ignored (never commit real secrets).
+# Automatic Jenkins Build Test
