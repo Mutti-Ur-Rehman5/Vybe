@@ -51,7 +51,7 @@ function KidsSignup() {
   const dobError = !dateOfBirth
     ? ""
     : kidAge === null
-      ? "Enter a valid date of birth"
+      ? "Enter a valid date of birthhh"
       : kidAge > MAX_KID_AGE
         ? `Kid accounts are for ages up to ${MAX_KID_AGE}`
         : kidAge < MIN_KID_AGE

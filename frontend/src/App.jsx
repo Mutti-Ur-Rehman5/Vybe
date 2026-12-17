@@ -60,9 +60,13 @@ import ParentContent from './pages/parent/ParentContent'
 import ParentAssignments from './pages/parent/ParentAssignments'
 import { appendNotification } from './redux/userSlice'
 import { getToken } from './auth'
+<<<<<<< HEAD
 // Shared API base URL. Kept here because every page already imports it from App.
 // eslint-disable-next-line react-refresh/only-export-components
 export const serverUrl = import.meta.env.VITE_SERVER_URL || "http://localhost:8000"
+=======
+export const serverUrl = import.meta.env.VITE_SERVER_URL || window.location.origin
+>>>>>>> a614ec2ba9c27f5b70b3c34a024f59b48ba75f23
 function App() {
    getCurrentUser()
    getSuggestedUsers()
