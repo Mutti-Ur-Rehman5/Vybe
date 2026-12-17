@@ -2,7 +2,7 @@
 
 Flocksy is a full-stack social platform with separate **Adult**, **Kids**, and **Admin** modes.
 
-## Tech Stack
+## Tech Stack1
 
 - **Frontend:** React 18 + Vite 7, Redux Toolkit, Socket.IO client, Tailwind CSS
 - **Backend:** Node.js + Express 5, Socket.IO, Mongoose (MongoDB Atlas), JWT auth, Cloudinary, Gemini AI
