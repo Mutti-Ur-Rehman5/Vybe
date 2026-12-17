@@ -91,14 +91,14 @@ function KidsSignup() {
   }
 
   return (
-    <div className='kids-spatial-root relative w-full min-h-screen bg-gradient-to-b from-purple-50 via-pink-50 to-white flex justify-center items-center overflow-x-hidden'>
+    <div className='kids-spatial-root relative w-full min-h-screen bg-gradient-to-b from-violet-50 via-fuchsia-50 to-white flex justify-center items-center overflow-x-hidden'>
       <SpatialBackground/>
       <div className='relative z-10 w-[90%] lg:max-w-[60%] h-[700px] ks-glass ks-glass-strong ks-floating rounded-3xl flex overflow-hidden'>
 
         {/* LEFT SIDE */}
         <div className='w-full lg:w-[50%] flex flex-col items-center p-6 gap-5 justify-center'>
 
-          <div className='flex gap-2 items-center text-2xl font-bold text-purple-700 mt-4'>
+          <div className='flex gap-2 items-center text-2xl font-bold text-violet-700 mt-4'>
             <img src={logo} alt="Kids Sign Up" className='w-14'/>
             <span>Kids Sign Up</span>
           </div>
@@ -117,7 +117,7 @@ function KidsSignup() {
               className='relative w-[90%] h-12 rounded-2xl border border-gray-300 bg-white hover:shadow-md transition-all duration-300'
               onClick={()=>setInputClicked({...inputClicked,[field.id]:true})}
             >
-              <label htmlFor={field.id} className={`absolute left-3 px-1 bg-white text-gray-400 text-sm transition-all duration-300 pointer-events-none ${inputClicked[field.id] || field.value ? "-top-3 text-purple-500 font-semibold" : "top-3"}`}>
+              <label htmlFor={field.id} className={`absolute left-3 px-1 bg-white text-gray-400 text-sm transition-all duration-300 pointer-events-none ${inputClicked[field.id] || field.value ? "-top-3 text-violet-600 font-semibold" : "top-3"}`}>
                 {field.label}
               </label>
               <input
@@ -135,7 +135,7 @@ function KidsSignup() {
           <div className='relative w-[90%] h-12 rounded-2xl border border-gray-300 bg-white hover:shadow-md transition-all duration-300'
             onClick={()=>setInputClicked({...inputClicked,childEmail:true})}
           >
-            <label htmlFor="childEmail" className={`absolute left-3 px-1 bg-white text-gray-400 text-sm transition-all duration-300 pointer-events-none ${inputClicked.childEmail || childEmail ? "-top-3 text-purple-500 font-semibold" : "top-3"}`}>
+            <label htmlFor="childEmail" className={`absolute left-3 px-1 bg-white text-gray-400 text-sm transition-all duration-300 pointer-events-none ${inputClicked.childEmail || childEmail ? "-top-3 text-violet-600 font-semibold" : "top-3"}`}>
               Child's Email (for login)
             </label>
             <input
@@ -155,7 +155,7 @@ function KidsSignup() {
             <div className='relative h-12 rounded-2xl border border-gray-300 bg-white hover:shadow-md transition-all duration-300'
               onClick={()=>setInputClicked({...inputClicked,parentEmail:true})}
             >
-              <label htmlFor="parentEmail" className={`absolute left-3 px-1 bg-white text-gray-400 text-sm transition-all duration-300 pointer-events-none ${inputClicked.parentEmail || parentEmail ? "-top-3 text-purple-500 font-semibold" : "top-3"}`}>
+              <label htmlFor="parentEmail" className={`absolute left-3 px-1 bg-white text-gray-400 text-sm transition-all duration-300 pointer-events-none ${inputClicked.parentEmail || parentEmail ? "-top-3 text-violet-600 font-semibold" : "top-3"}`}>
                 Parent/Guardian Email
               </label>
               <input
@@ -177,7 +177,7 @@ function KidsSignup() {
             <div className='relative h-12 rounded-2xl border border-gray-300 bg-white hover:shadow-md transition-all duration-300'
               onClick={()=>setInputClicked({...inputClicked,dateOfBirth:true})}
             >
-              <label htmlFor="dateOfBirth" className={`absolute left-3 px-1 bg-white text-gray-400 text-sm transition-all duration-300 pointer-events-none ${inputClicked.dateOfBirth || dateOfBirth ? "-top-3 text-purple-500 font-semibold" : "top-3"}`}>
+              <label htmlFor="dateOfBirth" className={`absolute left-3 px-1 bg-white text-gray-400 text-sm transition-all duration-300 pointer-events-none ${inputClicked.dateOfBirth || dateOfBirth ? "-top-3 text-violet-600 font-semibold" : "top-3"}`}>
                 Date of Birth
               </label>
               <input
@@ -198,7 +198,7 @@ function KidsSignup() {
           <div className='relative w-[90%] h-12 rounded-2xl border border-gray-300 bg-white hover:shadow-md transition-all duration-300 mt-2'
             onClick={()=>setInputClicked({...inputClicked,password:true})}
           >
-            <label htmlFor="password" className={`absolute left-3 px-1 bg-white text-gray-400 text-sm transition-all duration-300 pointer-events-none ${inputClicked.password || password ? "-top-3 text-purple-500 font-semibold" : "top-3"}`}>
+            <label htmlFor="password" className={`absolute left-3 px-1 bg-white text-gray-400 text-sm transition-all duration-300 pointer-events-none ${inputClicked.password || password ? "-top-3 text-violet-600 font-semibold" : "top-3"}`}>
               Create Password
             </label>
             <input
@@ -221,7 +221,7 @@ function KidsSignup() {
 
           {/* BUTTON */}
           <button
-            className='ks-btn ks-focusable w-[60%] h-12 rounded-full bg-gradient-to-r from-purple-500 to-pink-500 text-white font-bold disabled:opacity-50'
+            className='ks-btn ks-focusable w-[60%] h-12 rounded-full bg-gradient-to-r from-violet-600 to-rose-500 text-white font-bold disabled:opacity-50'
             onClick={handleSignUp}
             disabled={loading || !!dobError}
           >
@@ -230,21 +230,21 @@ function KidsSignup() {
 
           <p className='text-gray-700'>
             Already have an account?
-            <span className='text-purple-600 cursor-pointer ml-1 hover:underline' onClick={()=>navigate("/signin")}>
+            <span className='text-violet-600 cursor-pointer ml-1 hover:underline' onClick={()=>navigate("/signin")}>
               Sign In
             </span>
           </p>
 
           <p className='text-gray-700'>
             Want to sign up as an adult?
-            <span className='text-purple-600 cursor-pointer ml-1 hover:underline' onClick={()=>navigate("/signup")}>
+            <span className='text-violet-600 cursor-pointer ml-1 hover:underline' onClick={()=>navigate("/signup")}>
               Adult Sign Up
             </span>
           </p>
         </div>
 
         {/* RIGHT SIDE */}
-        <div className='hidden lg:flex w-[50%] flex-col justify-center items-center text-white bg-gradient-to-br from-purple-500 to-pink-500 p-6 rounded-l-3xl shadow-lg'>
+        <div className='hidden lg:flex w-[50%] flex-col justify-center items-center text-white bg-gradient-to-br from-violet-600 to-rose-500 p-6 rounded-l-3xl shadow-lg'>
           <img src={logo1} alt="Flocksy Kids" className='w-40'/>
           <p className='mt-4 text-lg font-bold text-center'>Welcome to Kids Mode!</p>
           <p className='mt-2 text-base text-center opacity-90'>Read stories, take quizzes, play games, and earn badges!</p>
