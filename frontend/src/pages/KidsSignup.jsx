@@ -1,3 +1,4 @@
+
 import React, { useState } from 'react'
 import logo from "../assets/logo2.png"
 import logo1 from "../assets/logo.png"
@@ -51,12 +52,13 @@ function KidsSignup() {
   const dobError = !dateOfBirth
     ? ""
     : kidAge === null
-      ? "Enter a valid date of birthhh"
+      ? "Enter a valid date of birth"
       : kidAge > MAX_KID_AGE
         ? `Kid accounts are for ages up to ${MAX_KID_AGE}`
         : kidAge < MIN_KID_AGE
           ? `Kid accounts are for ages ${MIN_KID_AGE} to ${MAX_KID_AGE}`
           : "";
+
   const dobMin = (() => { const d = new Date(); d.setFullYear(d.getFullYear() - MAX_KID_AGE); return d.toISOString().slice(0,10); })();
   const dobMax = (() => { const d = new Date(); d.setFullYear(d.getFullYear() - MIN_KID_AGE); return d.toISOString().slice(0,10); })();
 
@@ -101,7 +103,10 @@ function KidsSignup() {
             <span>Kids Sign Up</span>
           </div>
 
-          <p className='text-gray-500 text-base text-center -mt-2'>Create an account for your child</p>
+          {/* CD TEST CHANGE */}
+          <p className='text-gray-500 text-base text-center -mt-2'>
+            Create an account for your child — CD TEST #17
+          </p>
 
           {/* INPUTS */}
           {[
@@ -115,7 +120,7 @@ function KidsSignup() {
               <label htmlFor={field.id} className={`absolute left-3 px-1 bg-white text-gray-400 text-sm transition-all duration-300 pointer-events-none ${inputClicked[field.id] || field.value ? "-top-3 text-purple-500 font-semibold" : "top-3"}`}>
                 {field.label}
               </label>
-              <input 
+              <input
                 id={field.id}
                 type="text"
                 aria-label={field.label}
@@ -133,7 +138,7 @@ function KidsSignup() {
             <label htmlFor="childEmail" className={`absolute left-3 px-1 bg-white text-gray-400 text-sm transition-all duration-300 pointer-events-none ${inputClicked.childEmail || childEmail ? "-top-3 text-purple-500 font-semibold" : "top-3"}`}>
               Child's Email (for login)
             </label>
-            <input 
+            <input
               id="childEmail"
               type="email"
               name="childEmail"
@@ -224,13 +229,14 @@ function KidsSignup() {
           </button>
 
           <p className='text-gray-700'>
-            Already have an account? 
+            Already have an account?
             <span className='text-purple-600 cursor-pointer ml-1 hover:underline' onClick={()=>navigate("/signin")}>
               Sign In
             </span>
           </p>
+
           <p className='text-gray-700'>
-            Want to sign up as an adult? 
+            Want to sign up as an adult?
             <span className='text-purple-600 cursor-pointer ml-1 hover:underline' onClick={()=>navigate("/signup")}>
               Adult Sign Up
             </span>
