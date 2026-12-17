@@ -60,3 +60,23 @@ pipeline {
         }
     }
 }
+ steps {
+        sh '''
+            echo "Jenkins user:"
+            whoami
+
+            echo "Application directory:"
+            if [ -d /var/www/Vybe/backend ]; then
+                echo "Backend directory exists"
+            else
+                echo "Backend directory not found"
+            fi
+
+            echo "PM2 access:"
+            if sudo -n -u ubuntu bash -lc 'pm2 list'; then
+                echo "PM2 access available"
+            else
+                echo "PM2 access not configured"
+            fi
+        '''
+    }
