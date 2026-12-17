@@ -60,7 +60,7 @@ export const signUp=async (req,res)=>{
             return res.status(400).json({message:"Name, username and email are required"})
         }
         if(!isValidEmail(email)){
-            return res.status(400).json({message:"Enter a valid email address"})
+            return res.status(400).json({message:"Enter a valid email addressss"})
         }
         if(typeof userName!=="string"||userName.trim().length<3){
             return res.status(400).json({message:"Username must be at least 3 characters"})
