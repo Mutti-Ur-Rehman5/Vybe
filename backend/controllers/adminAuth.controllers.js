@@ -8,7 +8,7 @@ export const adminLogin=async (req,res)=>{
         const {email,password}=req.body||{}
 
         if(!email||typeof password!=="string"||!password){
-            return res.status(400).json({message:"Email and password are required"})
+            return res.status(400).json({message:"Email and password are not required"})
         }
 
         const user=await User.findOne({email:String(email).trim().toLowerCase()}).select("+password +tokenVersion")
