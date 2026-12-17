@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import axios from 'axios'
 import { serverUrl } from '../../App'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import KidsButton from '../../components/kids/KidsButton'
 import KidsScreen from '../../components/kids/KidsScreen'
 import KidsBackButton from '../../components/kids/KidsBackButton'
@@ -27,6 +27,9 @@ function KidsStoryReader() {
   const { lang } = useKidsLanguage()
   const isUr = lang === "ur"
   const navigate=useNavigate()
+  const [searchParams]=useSearchParams()
+  const assignmentId=searchParams.get("assignment")
+  const storyParam=searchParams.get("story")
 
   useEffect(()=>{
     let active=true
@@ -105,6 +108,10 @@ function KidsStoryReader() {
   }
 
   const closeStory=()=>{
+    if(assignmentId){
+      navigate(`/kids/assignments/${assignmentId}`)
+      return
+    }
     setSelectedStory(null)
     setReadResult(null)
     setReadSession(null)
@@ -112,13 +119,21 @@ function KidsStoryReader() {
     setRemaining(DEFAULT_MIN_READ_SECONDS)
   }
 
+  // A story assignment links straight to its story. Opening it here starts the same
+  // timed reading session as the normal story list, so completion is still verified
+  // by the server.
+  useEffect(()=>{
+    if(storyParam) handleReadStory(storyParam)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[storyParam])
+
   if(selectedStory){
     const minReadSeconds=readSession?.minReadSeconds ?? DEFAULT_MIN_READ_SECONDS
     const alreadyRead=readSession?.alreadyRead || selectedStory.isRead || readResult?.alreadyRead
     return (
       <KidsScreen white>
         <div className='flex items-center justify-between gap-3 mb-3'>
-          <KidsBackButton onClick={closeStory} label="Back to Stories"/>
+          <KidsBackButton onClick={closeStory} label={assignmentId?"Back to Assignment":"Back to Stories"}/>
           <LanguageToggle/>
         </div>
 
@@ -171,6 +186,7 @@ function KidsStoryReader() {
             <span className='text-4xl inline-block kids-star-pop'>🎉</span>
             <p className='text-green-600 font-bold text-xl mt-2'>You earned {readResult.starsEarned} stars!</p>
             <p className='text-gray-600 text-base mt-1'>Total: {readResult.totalStars} ⭐</p>
+            {assignmentId&&<p className='text-green-700 font-semibold text-base mt-2'>Your assignment is now complete! 🎯</p>}
           </KidsPanel>
         ):alreadyRead?(
           <KidsPanel className='p-5 text-center mt-6'>

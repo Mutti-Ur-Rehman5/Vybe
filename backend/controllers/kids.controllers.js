@@ -1,4 +1,5 @@
 import crypto from "crypto"
+import mongoose from "mongoose"
 import KidStory from "../models/kidStory.model.js"
 import QuizQuestion from "../models/quizQuestion.model.js"
 import QuizResult from "../models/quizResult.model.js"
@@ -13,6 +14,17 @@ import { buildSystemPrompt, callGemini, postFilter, filterUserInput } from "../s
 import { BADGE_THRESHOLDS, updateBadges, awardStars } from "../services/rewards.service.js"
 import { startGame, submitGame, normalizeDifficulty } from "../services/games.service.js"
 import { visibilityForChild, contentSource } from "../models/contentOwnership.js"
+import {
+    getChildAssignments,
+    getChildAssignment,
+    findChildAssignment,
+    findChildCompletion,
+    assignmentStatusFor,
+    startQuizAssignment,
+    markFreeTaskAwaitingParent,
+    recordAssignmentProgress,
+    syncStoryAssignments
+} from "../services/assignment.service.js"
 
 const STORY_MIN_READ_SECONDS=Math.max(0,parseInt(process.env.STORY_MIN_READ_SECONDS||"60",10)||60)
 const STORY_READ_TOLERANCE_SECONDS=5
@@ -146,7 +158,12 @@ export const markStoryRead=async (req,res)=>{
         await updateBadges(req.userId,profile.stars)
         await StoryReadSession.deleteOne({_id:session._id})
 
-        return res.status(200).json({message:"story marked as read",starsEarned:story.starsAwarded,totalStars:profile.stars,alreadyRead:false})
+        // Completing a story may satisfy one or more story assignments. The service
+        // awards each assignment's bonus only once, even if the child re-reads it.
+        await syncStoryAssignments(req.userId)
+        const refreshed=await KidsProfile.findById(profile._id).select("stars").lean()
+
+        return res.status(200).json({message:"story marked as read",starsEarned:story.starsAwarded,totalStars:refreshed?.stars??profile.stars,alreadyRead:false})
     } catch (error) {
         return res.status(500).json({message:`mark read error ${error}`})
     }
@@ -294,7 +311,27 @@ export const submitQuizResult=async (req,res)=>{
 
         const totalStars=await awardStars(req.userId,starsEarned)
 
-        return res.status(200).json({correctCount:score,totalQuestions:correct.length,starsEarned,totalStars,results})
+        let assignment=null
+        if(session.assignmentId){
+            const progress=await recordAssignmentProgress({
+                assignmentId:session.assignmentId,
+                childId:req.userId,
+                score,
+                total:correct.length,
+                requireTarget:false
+            })
+            if(progress.found){
+                assignment={
+                    completed:Boolean(progress.completed),
+                    alreadyDone:Boolean(progress.alreadyDone),
+                    starsAwarded:Boolean(progress.eligible),
+                    starReward:Number(progress.assignment?.starReward||0),
+                    totalStars:progress.totalStars
+                }
+            }
+        }
+
+        return res.status(200).json({correctCount:score,totalQuestions:correct.length,starsEarned,totalStars,results,assignment})
     } catch (error) {
         return res.status(500).json({message:`submit quiz error ${error}`})
     }
@@ -314,9 +351,131 @@ export const submitGameSession=async (req,res)=>{
     try {
         const {sessionId,answers}=req.body
         const payload=await submitGame(req.params.gameType,req.userId,sessionId,answers)
+
+        if(payload.assignmentId){
+            const progress=await recordAssignmentProgress({
+                assignmentId:payload.assignmentId,
+                childId:req.userId,
+                score:payload.correctCount,
+                total:payload.totalQuestions,
+                requireTarget:true
+            })
+            if(progress.found){
+                payload.assignment={
+                    completed:Boolean(progress.completed),
+                    alreadyDone:Boolean(progress.alreadyDone),
+                    eligible:progress.eligible!==false,
+                    starsAwarded:Boolean(progress.eligible),
+                    starReward:Number(progress.assignment?.starReward||0),
+                    targetScore:progress.assignment?.targetScore??0,
+                    totalStars:progress.totalStars
+                }
+            }
+        }
+
         return res.status(200).json(payload)
     } catch (error) {
         return res.status(error.status||500).json({message:error.status?error.message:`submit game error ${error}`})
+    }
+}
+
+// ==================== Parent assignments ====================
+
+export const getMyAssignments=async (req,res)=>{
+    try {
+        const assignments=await getChildAssignments(req.userId)
+        return res.status(200).json({assignments})
+    } catch (error) {
+        return res.status(500).json({message:`assignments error ${error}`})
+    }
+}
+
+export const getMyAssignment=async (req,res)=>{
+    try {
+        if(!mongoose.Types.ObjectId.isValid(String(req.params.id||""))){
+            return res.status(404).json({message:"assignment not found"})
+        }
+        const assignment=await getChildAssignment(req.params.id,req.userId)
+        if(!assignment){
+            return res.status(404).json({message:"assignment not found"})
+        }
+        return res.status(200).json({assignment})
+    } catch (error) {
+        return res.status(500).json({message:`assignment error ${error}`})
+    }
+}
+
+export const startMyAssignment=async (req,res)=>{
+    try {
+        if(!mongoose.Types.ObjectId.isValid(String(req.params.id||""))){
+            return res.status(404).json({message:"assignment not found"})
+        }
+        const assignment=await findChildAssignment(req.params.id,req.userId)
+        if(!assignment){
+            return res.status(404).json({message:"assignment not found"})
+        }
+
+        const completion=findChildCompletion(assignment,req.userId)
+        const status=assignmentStatusFor(assignment,completion)
+        if(status==="DONE"){
+            return res.status(200).json({mode:"done",assignmentId:String(assignment._id),status})
+        }
+        if(assignment.type==="free"){
+            return res.status(400).json({message:"Mark this task done when you finish it"})
+        }
+        if(assignment.type==="story"){
+            if(!assignment.storyId){
+                return res.status(400).json({message:"Assignment content is no longer available"})
+            }
+            // If the child already finished this story before the assignment was
+            // created, the reading requirement is already met. Complete it now so
+            // the bonus is awarded once instead of leaving the task stuck.
+            const profile=await KidsProfile.findOne({userId:req.userId}).select("completedStories").lean()
+            const alreadyRead=(profile?.completedStories||[]).some(id=>String(id)===String(assignment.storyId))
+            if(alreadyRead){
+                const progress=await recordAssignmentProgress({
+                    assignmentId:assignment._id,
+                    childId:req.userId,
+                    score:1,
+                    total:1,
+                    requireTarget:false
+                })
+                if(progress.found&&(progress.completed||progress.alreadyDone)){
+                    return res.status(200).json({mode:"done",assignmentId:String(assignment._id),status:"DONE"})
+                }
+            }
+            return res.status(200).json({mode:"story",assignmentId:String(assignment._id),storyId:String(assignment.storyId)})
+        }
+        if(assignment.type==="game"){
+            if(!assignment.gameType){
+                return res.status(400).json({message:"Assignment content is no longer available"})
+            }
+            const payload=await startGame(assignment.gameType,req.userId,null,assignment._id)
+            return res.status(200).json({...payload,mode:"game",assignmentId:String(assignment._id)})
+        }
+
+        const payload=await startQuizAssignment(assignment,req.userId)
+        return res.status(200).json(payload)
+    } catch (error) {
+        return res.status(error.status||500).json({message:error.status?error.message:`assignment start error ${error}`})
+    }
+}
+
+export const completeFreeAssignment=async (req,res)=>{
+    try {
+        if(!mongoose.Types.ObjectId.isValid(String(req.params.id||""))){
+            return res.status(404).json({message:"assignment not found"})
+        }
+        const result=await markFreeTaskAwaitingParent(req.params.id,req.userId)
+        if(!result.found){
+            return res.status(404).json({message:"assignment not found"})
+        }
+        if(result.alreadyDone){
+            return res.status(200).json({message:"already done",status:"DONE"})
+        }
+        return res.status(200).json({message:"Waiting for your parent to confirm",status:"AWAITING_PARENT"})
+    } catch (error) {
+        return res.status(500).json({message:`assignment error ${error}`})
     }
 }
 

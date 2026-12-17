@@ -29,6 +29,8 @@ import Notifications from './pages/Notifications'
 import KidsHome from './pages/kids/KidsHome'
 import KidsStoryReader from './pages/kids/KidsStoryReader'
 import KidsQuiz from './pages/kids/KidsQuiz'
+import KidsAssignments from './pages/kids/KidsAssignments'
+import KidsAssignmentDetail from './pages/kids/KidsAssignmentDetail'
 import KidsCanvas from './pages/kids/KidsCanvas'
 import KidsRewards from './pages/kids/KidsRewards'
 import KidsGames from './pages/kids/KidsGames'
@@ -55,6 +57,7 @@ import ParentChildren from './pages/parent/ParentChildren'
 import ParentChildProgress from './pages/parent/ParentChildProgress'
 import ParentSafety from './pages/parent/ParentSafety'
 import ParentContent from './pages/parent/ParentContent'
+import ParentAssignments from './pages/parent/ParentAssignments'
 import { appendNotification } from './redux/userSlice'
 import { getToken } from './auth'
 // Shared API base URL. Kept here because every page already imports it from App.
@@ -118,6 +121,7 @@ function App() {
         <Route path='/parent/children' element={<ParentChildren/>}/>
         <Route path='/parent/children/:childId' element={<ParentChildProgress/>}/>
         <Route path='/parent/content' element={<ParentContent/>}/>
+        <Route path='/parent/assignments' element={<ParentAssignments/>}/>
         <Route path='/parent/safety' element={<ParentSafety/>}/>
         <Route path='/otp-verify' element={userData?<OtpEntryScreen/>:<Navigate to={"/signin"}/>}/>
       <Route path='/profile/:userName' element={userData?<Profile/>:<Navigate to={"/signin"}/>}/>
@@ -133,6 +137,8 @@ function App() {
            <Route path='/kids' element={userData?<KidsHome/>:<Navigate to={"/signin"}/>}/>
            <Route path='/kids/stories' element={userData?<KidsStoryReader/>:<Navigate to={"/signin"}/>}/>
            <Route path='/kids/quiz' element={userData?<KidsQuiz/>:<Navigate to={"/signin"}/>}/>
+           <Route path='/kids/assignments' element={userData?<KidsAssignments/>:<Navigate to={"/signin"}/>}/>
+           <Route path='/kids/assignments/:id' element={userData?<KidsAssignmentDetail/>:<Navigate to={"/signin"}/>}/>
            <Route path='/kids/games' element={userData?<KidsGames/>:<Navigate to={"/signin"}/>}/>
            <Route path='/kids/games/animal' element={userData?<GuessTheAnimal/>:<Navigate to={"/signin"}/>}/>
            <Route path='/kids/games/true-false' element={userData?<TrueFalse/>:<Navigate to={"/signin"}/>}/>

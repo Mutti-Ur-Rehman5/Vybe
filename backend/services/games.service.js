@@ -339,7 +339,7 @@ const startOfToday=()=>{
     return d
 }
 
-export const startGame=async (gameType,userId,difficulty)=>{
+export const startGame=async (gameType,userId,difficulty,assignmentId=null)=>{
     const builder=BUILDERS[gameType]
     if(!builder){
         const err=new Error("unknown game type")
@@ -359,6 +359,7 @@ export const startGame=async (gameType,userId,difficulty)=>{
         starsEarned:0,
         status:"PENDING",
         sessionId,
+        assignmentId:assignmentId||null,
         serverPayload:{answers:content.answers,board:content.board||null,reviews:content.reviews||null},
         completedAt:new Date()
     })
@@ -369,7 +370,8 @@ export const startGame=async (gameType,userId,difficulty)=>{
         label:GAME_TYPES[gameType]?.label||gameType,
         totalRounds:content.total,
         rounds:content.rounds,
-        board:content.board||null
+        board:content.board||null,
+        assignmentId:assignmentId||null
     }
 }
 
@@ -430,6 +432,7 @@ export const submitGame=async (gameType,userId,sessionId,answers)=>{
         starsEarned,
         totalStars,
         capped,
+        assignmentId:session.assignmentId?String(session.assignmentId):null,
         results:results||[],
         reviews
     }

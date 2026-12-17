@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import KidsScreen from '../../../components/kids/KidsScreen'
 import KidsBackButton from '../../../components/kids/KidsBackButton'
 import KidsButton from '../../../components/kids/KidsButton'
@@ -12,6 +12,8 @@ import { startGame, submitGame } from './gameApi'
 
 function WordScramble() {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const assignmentId = searchParams.get("assignment")
   const [session, setSession] = useState(null)
   const [index, setIndex] = useState(0)
   const [answers, setAnswers] = useState([])
@@ -23,7 +25,11 @@ function WordScramble() {
   const load = async () => {
     setPhase("loading"); setIndex(0); setAnswers([]); setValue(""); setResult(null)
     try {
-      const data = await startGame("word-scramble")
+      const data = await startGame("word-scramble", undefined, assignmentId)
+      if (data.mode === "done" || data.mode === "quiz" || data.mode === "story") {
+        navigate(assignmentId ? `/kids/assignments/${assignmentId}` : "/kids/games")
+        return
+      }
       setSession(data)
       setPhase("play")
       setTimeout(() => inputRef.current?.focus(), 100)
@@ -57,12 +63,13 @@ function WordScramble() {
   }
 
   if (phase === "result" && result) {
-    return <GameResult icon="🔤" title="Word Scramble" score={result.correctCount} total={result.totalQuestions} starsEarned={result.starsEarned} totalStars={result.totalStars} capped={result.capped} results={result.results} onPlayAgain={load} tint="orange"/>
+    const assignmentInfo = result.assignment ? { ...result.assignment, awardedNow: result.assignment.starsAwarded } : null
+    return <GameResult icon="🔤" title="Word Scramble" score={result.correctCount} total={result.totalQuestions} starsEarned={result.starsEarned} totalStars={result.totalStars} capped={result.capped} results={result.results} onPlayAgain={assignmentId?undefined:load} onBack={() => navigate(assignmentId?`/kids/assignments/${assignmentId}`:"/kids/games")} backLabel={assignmentId?"Back to Assignment":"More Games"} assignment={assignmentInfo} tint="orange"/>
   }
 
   return (
     <KidsScreen tint="orange">
-      <KidsBackButton onClick={() => navigate("/kids/games")} label="Back"/>
+      <KidsBackButton onClick={() => navigate(assignmentId?`/kids/assignments/${assignmentId}`:"/kids/games")} label="Back"/>
       <GameBanner game="word-scramble"/>
       {round?.fromParent&&<div className='mb-3'><KidsSourceBadge/></div>}
       <KidsPanel className='flex items-center justify-between px-4 py-2 mb-4'>

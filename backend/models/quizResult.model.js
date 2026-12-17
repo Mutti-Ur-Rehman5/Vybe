@@ -40,6 +40,13 @@ const quizResultSchema=new mongoose.Schema({
         type:mongoose.Schema.Types.Mixed,
         default:null
     },
+    // Set when this session was launched from a parent assignment. The assignment
+    // service reads it to record completion and award the bonus exactly once.
+    assignmentId:{
+        type:mongoose.Schema.Types.ObjectId,
+        ref:"Assignment",
+        default:null
+    },
     details:{
         type:mongoose.Schema.Types.Mixed,
         default:null
@@ -55,6 +62,7 @@ quizResultSchema.index({ category: 1 })
 quizResultSchema.index({ completedAt: 1 })
 quizResultSchema.index({ userId: 1, completedAt: 1 })
 quizResultSchema.index({ gameType: 1 })
+quizResultSchema.index({ assignmentId: 1 })
 quizResultSchema.index({ status: 1 })
 quizResultSchema.index({ userId: 1, gameType: 1, completedAt: 1 })
 

@@ -14,6 +14,7 @@ import { useSelector } from 'react-redux'
 
 function KidsHome() {
   const [profile,setProfile]=useState(null)
+  const [pendingAssignments,setPendingAssignments]=useState(0)
   const navigate=useNavigate()
   const {userData}=useSelector(state=>state.user)
 
@@ -26,7 +27,17 @@ function KidsHome() {
         console.log(error)
       }
     }
+    const fetchAssignments=async ()=>{
+      try {
+        const result=await axios.get(`${serverUrl}/api/kids/assignments`,{withCredentials:true})
+        const open=(result.data.assignments||[]).filter(a=>a.status!=="DONE").length
+        setPendingAssignments(open)
+      } catch (error) {
+        console.log(error)
+      }
+    }
     fetchProfile()
+    fetchAssignments()
   },[])
 
   const tiles=[
@@ -34,6 +45,7 @@ function KidsHome() {
     {icon:"🧠",image:KIDS_IMAGES.tiles.quiz,label:"Quiz",path:"/kids/quiz",tint:"purple"},
     {icon:"🎮",image:KIDS_IMAGES.tiles.games,label:"Games",path:"/kids/games",tint:"green"},
     {icon:"🎨",image:KIDS_IMAGES.tiles.drawing,label:"Drawing",path:"/kids/canvas",tint:"orange"},
+    {icon:"📋",label:`Assignments${pendingAssignments>0?` (${pendingAssignments})`:""}`,path:"/kids/assignments",tint:"rose"},
     {icon:"🏆",image:KIDS_IMAGES.tiles.rewards,label:"Rewards",path:"/kids/rewards",tint:"amber"},
     {icon:"🏅",image:KIDS_IMAGES.tiles.leaderboard,label:"Leaderboard",path:"/kids/leaderboard",tint:"pink"}
   ]

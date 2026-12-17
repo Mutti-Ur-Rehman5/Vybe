@@ -3,7 +3,7 @@ import isAuth from "../middlewares/isAuth.js"
 import requireRole from "../middlewares/requireRole.js"
 import multer from "multer"
 import rateLimiter from "../middlewares/rateLimiter.js"
-import { getStories, getStory, startStoryRead, markStoryRead, getQuizQuestions, submitQuizResult, startGameSession, submitGameSession, saveDrawing, getKidsProfile, sendChat, getChatHistory } from "../controllers/kids.controllers.js"
+import { getStories, getStory, startStoryRead, markStoryRead, getQuizQuestions, submitQuizResult, startGameSession, submitGameSession, saveDrawing, getKidsProfile, sendChat, getChatHistory, getMyAssignments, getMyAssignment, startMyAssignment, completeFreeAssignment } from "../controllers/kids.controllers.js"
 import { getLeaderboardByStars, getWeeklyLeaderboard, getCategoryLeaderboard, getMyStats, getLeaderboardCategories, getGameLeaderboard } from "../controllers/leaderboard.controllers.js"
 
 const kidsRouter=express.Router()
@@ -23,6 +23,11 @@ kidsRouter.post("/games/:gameType/submit",isAuth,requireRole("CHILD"),submitGame
 kidsRouter.post("/drawing/save",isAuth,requireRole("CHILD"),upload.single("drawing"),saveDrawing)
 
 kidsRouter.get("/profile",isAuth,requireRole("CHILD"),getKidsProfile)
+
+kidsRouter.get("/assignments",isAuth,requireRole("CHILD"),getMyAssignments)
+kidsRouter.get("/assignments/:id",isAuth,requireRole("CHILD"),getMyAssignment)
+kidsRouter.post("/assignments/:id/start",isAuth,requireRole("CHILD"),startMyAssignment)
+kidsRouter.post("/assignments/:id/free-complete",isAuth,requireRole("CHILD"),completeFreeAssignment)
 
 kidsRouter.get("/leaderboard/stars",isAuth,requireRole("CHILD"),getLeaderboardByStars)
 kidsRouter.get("/leaderboard/weekly",isAuth,requireRole("CHILD"),getWeeklyLeaderboard)

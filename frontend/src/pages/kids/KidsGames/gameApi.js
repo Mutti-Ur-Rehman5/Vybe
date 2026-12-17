@@ -11,7 +11,13 @@ export const GAMES=[
   {gameType:"memory-match",icon:"🃏",label:"Memory Match",tint:"purple"},
 ]
 
-export const startGame=async (gameType,difficulty)=>{
+// When assignmentId is present the server starts a session tied to that assignment,
+// so the completion and bonus stars are recorded only for the targeted child.
+export const startGame=async (gameType,difficulty,assignmentId)=>{
+  if(assignmentId){
+    const res=await axios.post(`${serverUrl}/api/kids/assignments/${assignmentId}/start`,{},{withCredentials:true})
+    return res.data
+  }
   const params=difficulty?{difficulty}:{}
   const res=await axios.get(`${serverUrl}/api/kids/games/${gameType}/start`,{withCredentials:true,params})
   return res.data

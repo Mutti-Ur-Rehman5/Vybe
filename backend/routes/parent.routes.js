@@ -35,6 +35,13 @@ import {
   updateParentBundle,
   deleteParentBundle
 } from "../controllers/parentContent.controllers.js"
+import {
+  getParentAssignments,
+  createParentAssignment,
+  updateParentAssignment,
+  deleteParentAssignment,
+  confirmParentAssignment
+} from "../controllers/parentAssignments.controllers.js"
 
 const parentRouter = express.Router()
 
@@ -120,5 +127,12 @@ parentRouter.post("/content/:type", portalLimit, isParentAuth, uploadContent, cr
 parentRouter.put("/content/:type/:id", portalLimit, isParentAuth, uploadContent, updateParentContent)
 parentRouter.delete("/content/:type/:id", portalLimit, isParentAuth, deleteParentContent)
 parentRouter.post("/content/:type/:id/toggle", portalLimit, isParentAuth, toggleParentContent)
+
+// Assignments. An optional image uses the same MIME/size checks as content uploads.
+parentRouter.get("/assignments", portalLimit, isParentAuth, getParentAssignments)
+parentRouter.post("/assignments", portalLimit, isParentAuth, uploadContent, createParentAssignment)
+parentRouter.put("/assignments/:id", portalLimit, isParentAuth, uploadContent, updateParentAssignment)
+parentRouter.delete("/assignments/:id", portalLimit, isParentAuth, deleteParentAssignment)
+parentRouter.post("/assignments/:id/confirm", portalLimit, isParentAuth, confirmParentAssignment)
 
 export default parentRouter

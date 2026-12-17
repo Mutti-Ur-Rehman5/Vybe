@@ -1,7 +1,7 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import axios from 'axios'
 import { serverUrl } from '../../App'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import KidsButton from '../../components/kids/KidsButton'
 import KidsScreen from '../../components/kids/KidsScreen'
 import KidsBackButton from '../../components/kids/KidsBackButton'
@@ -31,7 +31,42 @@ function KidsQuiz() {
   const [answers,setAnswers]=useState([])
   const [quizResult,setQuizResult]=useState(null)
   const [loading,setLoading]=useState(false)
+  const [assignmentError,setAssignmentError]=useState("")
   const navigate=useNavigate()
+  const [searchParams]=useSearchParams()
+  const assignmentId=searchParams.get("assignment")
+
+  const startAssignmentQuiz=async ()=>{
+    setLoading(true)
+    setAssignmentError("")
+    try {
+      const result=await axios.post(`${serverUrl}/api/kids/assignments/${assignmentId}/start`,{},{withCredentials:true})
+      if(result.data.mode==="quiz"){
+        setSessionId(result.data.sessionId)
+        setQuestions(result.data.questions||[])
+        setCategory({id:"assignment",label:"Parent assignment"})
+        setCurrentIndex(0)
+        setSelectedAnswer(null)
+        setAnswers([])
+        setQuizResult(null)
+        setPhase("quiz")
+      }else if(result.data.mode==="done"){
+        setPhase("done")
+      }else{
+        setAssignmentError("This assignment opens from My Assignments.")
+      }
+    } catch (error) {
+      setAssignmentError(error?.response?.data?.message||"Could not start this assignment.")
+      setPhase("error")
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(()=>{
+    if(assignmentId) startAssignmentQuiz()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[assignmentId])
 
   const handleSelectCategory=async (cat)=>{
     setCategory(cat)
@@ -79,6 +114,45 @@ function KidsQuiz() {
     } catch (error) {
       console.log(error)
     }
+  }
+
+  if(assignmentId && phase==="category"){
+    return (
+      <KidsScreen tint="purple">
+        <KidsBackButton onClick={()=>navigate(`/kids/assignments/${assignmentId}`)} label="Back"/>
+        <div className='ks-glass ks-panel rounded-full px-5 py-3 mt-10 text-center text-gray-600 text-lg'>
+          {loading?"Getting your quiz ready…":"Loading assignment…"}
+        </div>
+      </KidsScreen>
+    )
+  }
+
+  if(assignmentError || phase==="error"){
+    return (
+      <KidsScreen tint="purple">
+        <KidsBackButton onClick={()=>navigate(assignmentId?`/kids/assignments/${assignmentId}`:"/kids")} label="Back"/>
+        <div className='text-center mt-10'>
+          <span className='text-6xl inline-block mb-4'>🙈</span>
+          <h1 className='text-2xl font-bold text-purple-700 mb-3'>We could not open this quiz</h1>
+          <p className='text-gray-600 text-lg mb-6'>{assignmentError || "Please try again."}</p>
+          <KidsButton onClick={()=>assignmentId?startAssignmentQuiz():navigate("/kids/quiz")}>Try Again</KidsButton>
+        </div>
+      </KidsScreen>
+    )
+  }
+
+  if(phase==="done"){
+    return (
+      <KidsScreen tint="green">
+        <KidsBackButton onClick={()=>navigate(`/kids/assignments/${assignmentId}`)} label="Back"/>
+        <div className='text-center mt-10'>
+          <span className='text-6xl inline-block mb-4'>✅</span>
+          <h1 className='text-2xl font-bold text-purple-700 mb-3'>You already finished this!</h1>
+          <p className='text-gray-600 text-lg mb-6'>Your quiz is complete. You can check it in My Assignments.</p>
+          <KidsButton onClick={()=>navigate(`/kids/assignments/${assignmentId}`)}>Back to Assignment</KidsButton>
+        </div>
+      </KidsScreen>
+    )
   }
 
   if(phase==="category"){
@@ -132,8 +206,21 @@ function KidsQuiz() {
             </KidsPanel>
           )}
 
+          {quizResult?.assignment&&(
+            <KidsPanel className='p-4 mb-6 bg-green-50'>
+              <p className='text-green-700 font-bold text-lg'>🎯 Assignment complete!</p>
+              {quizResult.assignment.starsAwarded
+                ? <p className='text-green-700 text-base mt-1'>+{quizResult.assignment.starReward} bonus stars</p>
+                : <p className='text-green-700 text-base mt-1'>You already earned the bonus for this one.</p>}
+            </KidsPanel>
+          )}
+
           <div className='flex flex-col gap-3'>
-            <KidsButton onClick={()=>{setPhase("category");setCurrentIndex(0);setSelectedAnswer(null);setAnswers([]);setQuizResult(null);setSessionId(null)}}>Play Again</KidsButton>
+            {assignmentId?(
+              <KidsButton onClick={()=>navigate(`/kids/assignments/${assignmentId}`)}>Back to Assignment</KidsButton>
+            ):(
+              <KidsButton onClick={()=>{setPhase("category");setCurrentIndex(0);setSelectedAnswer(null);setAnswers([]);setQuizResult(null);setSessionId(null)}}>Play Again</KidsButton>
+            )}
             <KidsButton onClick={()=>navigate("/kids")} variant="glass">Back to Home</KidsButton>
           </div>
         </div>
@@ -145,7 +232,7 @@ function KidsQuiz() {
 
   return (
     <KidsScreen tint="purple">
-      <KidsBackButton onClick={()=>{setPhase("category");setCurrentIndex(0);setSelectedAnswer(null);setAnswers([])}} label="Quit"/>
+      <KidsBackButton onClick={()=>{assignmentId?navigate(`/kids/assignments/${assignmentId}`):setPhase("category");if(!assignmentId){setCurrentIndex(0);setSelectedAnswer(null);setAnswers([])}}} label={assignmentId?"Quit":"Back"}/>
 
       {/* Progress */}
       <div className='mb-6'>
@@ -155,7 +242,7 @@ function KidsQuiz() {
       <KidsPanel level="raised" solid className='p-5 sm:p-6 mb-6'>
         {q?.fromParent&&<div className='mb-3'><KidsSourceBadge/></div>}
         <KidsImage
-          src={q?.image||KIDS_IMAGES.quiz[q?.category]}
+          src={q?.image||KIDS_IMAGES.quiz[q?.category]||KIDS_IMAGES.quiz.generalKnowledge}
           alt={category?.label ? `${category.label} quiz illustration` : "Quiz illustration"}
           width={128}
           height={128}

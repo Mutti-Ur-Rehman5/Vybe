@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import KidsScreen from '../../../components/kids/KidsScreen'
 import KidsBackButton from '../../../components/kids/KidsBackButton'
 import KidsPanel from '../../../components/kids/KidsPanel'
@@ -10,6 +10,8 @@ import { startGame, submitGame } from './gameApi'
 
 function MemoryMatch() {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const assignmentId = searchParams.get("assignment")
   const [session, setSession] = useState(null)
   const [cards, setCards] = useState([])
   const [first, setFirst] = useState(null)
@@ -21,7 +23,11 @@ function MemoryMatch() {
   const load = async () => {
     setPhase("loading"); setCards([]); setFirst(null); setPairs([]); setLock(false); setResult(null)
     try {
-      const data = await startGame("memory-match")
+      const data = await startGame("memory-match", undefined, assignmentId)
+      if (data.mode === "done" || data.mode === "quiz" || data.mode === "story") {
+        navigate(assignmentId ? `/kids/assignments/${assignmentId}` : "/kids/games")
+        return
+      }
       setSession(data)
       setCards(data.board.map(v => ({ value: v, flipped: false, matched: false })))
       setPhase("play")
@@ -72,12 +78,13 @@ function MemoryMatch() {
   }
 
   if (phase === "result" && result) {
-    return <GameResult icon="🃏" title="Memory Match" score={result.correctCount} total={result.totalQuestions} starsEarned={result.starsEarned} totalStars={result.totalStars} capped={result.capped} results={result.results} onPlayAgain={load} tint="purple"/>
+    const assignmentInfo = result.assignment ? { ...result.assignment, awardedNow: result.assignment.starsAwarded } : null
+    return <GameResult icon="🃏" title="Memory Match" score={result.correctCount} total={result.totalQuestions} starsEarned={result.starsEarned} totalStars={result.totalStars} capped={result.capped} results={result.results} onPlayAgain={assignmentId?undefined:load} onBack={() => navigate(assignmentId?`/kids/assignments/${assignmentId}`:"/kids/games")} backLabel={assignmentId?"Back to Assignment":"More Games"} assignment={assignmentInfo} tint="purple"/>
   }
 
   return (
     <KidsScreen tint="purple">
-      <KidsBackButton onClick={() => navigate("/kids/games")} label="Back"/>
+      <KidsBackButton onClick={() => navigate(assignmentId?`/kids/assignments/${assignmentId}`:"/kids/games")} label="Back"/>
       <GameBanner game="memory-match"/>
       {session?.rounds?.[0]?.fromParent&&<div className='mb-3'><KidsSourceBadge/></div>}
       <KidsPanel className='flex items-center justify-between px-4 py-2 mb-4'>

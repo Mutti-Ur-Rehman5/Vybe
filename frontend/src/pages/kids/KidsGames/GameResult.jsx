@@ -4,7 +4,7 @@ import KidsButton from '../../../components/kids/KidsButton'
 import KidsScreen from '../../../components/kids/KidsScreen'
 import KidsPanel from '../../../components/kids/KidsPanel'
 
-function GameResult({icon="🎉",title,score,total,starsEarned,totalStars,capped,results,reviews,onPlayAgain,tint="purple"}){
+function GameResult({icon="🎉",title,score,total,starsEarned,totalStars,capped,results,reviews,onPlayAgain,onBack,backLabel="More Games",assignment,tint="purple"}){
   const navigate=useNavigate()
   const perfect=total>0&&score===total
   const message=perfect?"Perfect! You're a star! 🏆":score>=Math.ceil(total/2)?"Great job! 👏":"Keep practicing! 💪"
@@ -35,6 +35,27 @@ function GameResult({icon="🎉",title,score,total,starsEarned,totalStars,capped
           {capped&&<p className='text-gray-500 text-base mt-1'>Daily star limit reached — keep playing for fun!</p>}
         </KidsPanel>
 
+        {assignment&&(
+          <KidsPanel className={`p-4 mb-6 ${assignment.completed?"bg-green-50":"bg-amber-50"}`}>
+            {assignment.completed?(
+              <>
+                <p className='text-green-700 font-bold text-lg'>
+                  {assignment.awardedNow===false?"Assignment already completed ✅":"Assignment complete! 🎯"}
+                </p>
+                {assignment.awardedNow&&<p className='text-green-700 text-base mt-1'>+{assignment.starReward} bonus stars</p>}
+                {!assignment.awardedNow&&<p className='text-green-700 text-base mt-1'>You already earned the bonus for this one.</p>}
+              </>
+            ):(
+              <>
+                <p className='text-amber-700 font-bold text-lg'>Almost there!</p>
+                <p className='text-amber-700 text-base mt-1'>
+                  Score {score} of {assignment.targetScore} to finish this assignment. Try again!
+                </p>
+              </>
+            )}
+          </KidsPanel>
+        )}
+
         {Array.isArray(reviews)&&reviews.filter(Boolean).length>0&&(
           <KidsPanel className='p-4 mb-6 text-left'>
             <p className='text-blue-600 font-bold text-base mb-2'>💡 Did you know?</p>
@@ -47,8 +68,8 @@ function GameResult({icon="🎉",title,score,total,starsEarned,totalStars,capped
         )}
 
         <div className='flex flex-col gap-3'>
-          <KidsButton onClick={onPlayAgain}>Play Again</KidsButton>
-          <KidsButton onClick={()=>navigate("/kids/games")} variant="glass">More Games</KidsButton>
+          {onPlayAgain&&<KidsButton onClick={onPlayAgain}>Play Again</KidsButton>}
+          <KidsButton onClick={onBack||(()=>navigate("/kids/games"))} variant="glass">{backLabel}</KidsButton>
         </div>
       </div>
     </KidsScreen>
