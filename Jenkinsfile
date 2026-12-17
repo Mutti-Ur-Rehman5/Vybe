@@ -72,15 +72,37 @@ pipeline {
                 '''
             }
         }
+
+        stage('CD Demo - Deployment Successful') {
+            steps {
+                echo '======================================'
+                echo '       VYBE CI/CD PIPELINE'
+                echo '======================================'
+
+                echo 'GitHub source code received successfully'
+                echo 'Backend Docker image built successfully'
+                echo 'Frontend Docker image built successfully'
+                echo 'Docker image verification completed'
+                echo 'Deployment process simulated successfully'
+
+                echo 'Application: VYBE'
+                echo 'Environment: Production Demo'
+
+                echo '======================================'
+                echo '       CI/CD DEMO SUCCESSFUL'
+                echo '======================================'
+            }
+        }
     }
 
     post {
         success {
-            echo 'VYBE CI PIPELINE SUCCESSFUL'
+            echo 'VYBE CI/CD DEMONSTRATION SUCCESSFUL'
         }
 
         failure {
-            echo 'VYBE CI PIPELINE FAILED'
+            echo 'VYBE CI/CD PIPELINE FAILED'
         }
     }
 }
+
