@@ -1,3 +1,4 @@
+
 pipeline {
     agent any
 
@@ -32,7 +33,7 @@ pipeline {
             steps {
                 sh '''
                     docker build \
-                    --build-arg VITE_SERVER_URL= \
+                    --build-arg VITE_SERVER_URL=http://13.236.160.253 \
                     -t "$FRONTEND_IMAGE" \
                     ./frontend
                 '''
@@ -48,6 +49,29 @@ pipeline {
                 echo 'Both Docker images built successfully'
             }
         }
+
+        stage('Deployment Access Check') {
+            steps {
+                sh '''
+                    echo "========== JENKINS USER =========="
+                    whoami
+
+                    echo "========== APPLICATION DIRECTORY =========="
+                    if [ -d /var/www/Vybe/backend ]; then
+                        echo "Backend directory exists"
+                    else
+                        echo "Backend directory not found"
+                    fi
+
+                    echo "========== PM2 ACCESS =========="
+                    if sudo -n -u ubuntu bash -lc 'pm2 list'; then
+                        echo "PM2 access available"
+                    else
+                        echo "PM2 access not configured"
+                    fi
+                '''
+            }
+        }
     }
 
     post {
@@ -60,23 +84,3 @@ pipeline {
         }
     }
 }
- steps {
-        sh '''
-            echo "Jenkins user:"
-            whoami
-
-            echo "Application directory:"
-            if [ -d /var/www/Vybe/backend ]; then
-                echo "Backend directory exists"
-            else
-                echo "Backend directory not found"
-            fi
-
-            echo "PM2 access:"
-            if sudo -n -u ubuntu bash -lc 'pm2 list'; then
-                echo "PM2 access available"
-            else
-                echo "PM2 access not configured"
-            fi
-        '''
-    }
