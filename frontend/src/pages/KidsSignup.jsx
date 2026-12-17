@@ -247,7 +247,7 @@ function KidsSignup() {
         <div className='hidden lg:flex w-[50%] flex-col justify-center items-center text-white bg-gradient-to-br from-violet-600 to-rose-500 p-6 rounded-l-3xl shadow-lg'>
           <img src={logo1} alt="Flocksy Kids" className='w-40'/>
           <p className='mt-4 text-lg font-bold text-center'>Welcome to Kids Mode!</p>
-          <p className='mt-2 text-base text-center opacity-90'>Read stories, take quizzes, play games, and earn badges!</p>
+          <p className='mt-2 text-base text-center opacity-90'>Read stories, take quizzesss, play games, and earn badges!</p>
         </div>
 
       </div>
